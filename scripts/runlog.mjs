@@ -9,7 +9,7 @@ import { pushRow } from './sheet_bridge.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const LOG = path.join(ROOT, 'runlog.jsonl');
-const STATUSES = new Set(['ok', 'partial', 'failed', 'skipped-already-ran', 'blocked-login']);
+const STATUSES = new Set(['ok', 'partial', 'failed', 'skipped-already-ran', 'skipped-paused', 'blocked-login']);
 
 // Refuse records that carry secrets or candidate PII (emails, phone numbers, URLs).
 const PII = [/[\w.+-]+@[\w-]+\.[\w.]+/, /\+?\d[\d\s().-]{8,}\d/, /https?:\/\//i, /(api[_-]?key|password|token)\s*[:=]/i];

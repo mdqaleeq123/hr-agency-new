@@ -28,7 +28,7 @@ const runs = read("runlog.jsonl").split("\n").filter(Boolean).map((l) => {
 }).filter(Boolean).sort((a, b) => String(b.timestamp).localeCompare(String(a.timestamp)));
 
 const employees = (installed.employees || []).map((e) => {
-  const last = runs.find((r) => r.agent === e.id);
+  const last = runs.find((r) => r.agent === e.id && r.status !== "skipped-already-ran");
   return { id: e.id, role: e.role, routine: e.routine, schedule: e.schedule,
     isProjectManager: !!e.isProjectManager,
     status: last ? last.status : "pending", task: last ? last.task : "Has not run yet",

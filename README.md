@@ -33,6 +33,14 @@ employees/*  (ROLE.md + routines)  ->  scripts/agents.mjs  ->  data/out/*
 hr-chief-of-staff -> scripts/daily_brief.mjs -> Apps Script MailApp -> your inbox
 ```
 
+## Automatic runs
+
+`.github/workflows/agency.yml` runs the agency every weekday at about 17:17 Asia/Karachi, then commits the outputs, run log, brief and dashboard data back to the repository. You can also start it from the Actions tab (**Run workflow**). To pause it, add a file named `PAUSED` to the repository root.
+
+For Google Sheet rows and the email brief, add the repository secrets `SHEET_WEBHOOK_URL` and `WEBHOOK_SECRET` (Settings > Secrets and variables > Actions).
+
+The employees are rule-based scripts with templates; no AI model is called during a run.
+
 ## Quick start
 
 ```bash

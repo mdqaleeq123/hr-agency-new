@@ -1,5 +1,7 @@
 # Schedule (Asia/Karachi, weekdays only)
 
+Automatic runs: GitHub Actions (`.github/workflows/agency.yml`) runs all 8 employees together, in dependency order, once every weekday at about 17:17. GitHub can start scheduled jobs late. The times below apply only if each routine is scheduled separately in Claude Code.
+
 No routine fires on a Sunday. The Chief of Staff runs last so it can audit everyone else's run.
 
 | Employee | Routine | Fire time | Window | Period key |

@@ -12,7 +12,7 @@ fs.mkdirSync(OUT, { recursive: true });
 
 const readJson = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
 const writeOut = (name, text) => fs.writeFileSync(path.join(OUT, name), text);
-const THIS_YEAR = 2026;
+const THIS_YEAR = new Date().getFullYear();
 
 const reqs = () => readJson(D('job_requisitions.json'));
 const candidates = () => readJson(path.join(OUT, 'candidates.json'));
@@ -69,10 +69,12 @@ export function jdWriter() {
       `## Equal opportunity\nWe welcome applicants of every background and evaluate all candidates on skills and experience.\n`;
     writeOut(`jd_${r.id}.md`, jd);
   }
-  const drafts = candidates().map((c) =>
+  // Only draft outreach for candidates who fit at least one open role (same threshold as the pipeline).
+  const fits = candidates().filter((c) => reqs().some((r) => scoreCandidate(c, r).score >= 50));
+  const drafts = fits.map((c) =>
     `### Draft for ${c.name}  (HELD - not sent)\nSubject: Opportunity at our company\n\nHi ${c.name.split(' ')[0]},\n\nYour background in ${c.skills.slice(0, 3).join(', ')} stood out. We have an open role that could be a good fit and would like to share details. Would you be open to a short call this week?\n\nBest regards,\nHR Team\n`).join('\n---\n');
   writeOut('outreach_drafts.md', '# Outreach drafts (all held for human approval)\n\n' + drafts);
-  return { task: `Drafted ${reqs().length} job descriptions and ${candidates().length} held outreach emails`, status: 'ok' };
+  return { task: `Drafted ${reqs().length} job descriptions and ${fits.length} held outreach emails`, status: 'ok' };
 }
 
 // ---------- 5. Pipeline Manager ----------

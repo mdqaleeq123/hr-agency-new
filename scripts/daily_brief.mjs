@@ -23,12 +23,13 @@ export function readToday() {
 export function buildBrief(rows) {
   const today = timestamp().slice(0, 10);
   const latest = new Map();
-  rows.forEach((r) => latest.set(r.agent, r));
+  // A skipped run must not replace the real result from earlier in the day.
+  rows.filter((r) => !r.status.startsWith('skipped')).forEach((r) => latest.set(r.agent, r));
   const missing = EXPECTED.filter((a) => a !== 'hr-chief-of-staff' && !latest.has(a));
   const attention = [...latest.values()].filter((r) => r.status !== 'ok' && r.agent !== 'hr-chief-of-staff');
   const icon = (s) => ({ ok: 'OK     ', partial: 'PARTIAL', failed: 'FAILED ' }[s] || s);
   let t = `HR AGENCY DAILY BRIEF - ${today}\n${'='.repeat(40)}\n`;
-  t += `Agents reported: ${latest.size}/8 | Runs today: ${rows.length}\n\n`;
+  t += `Agents reported: ${new Set([...latest.keys(), 'hr-chief-of-staff']).size}/8 | Runs today: ${rows.length}\n\n`;
   t += `NEEDS ATTENTION\n`;
   if (!attention.length && !missing.length) t += `  Nothing - all agents ok.\n`;
   attention.forEach((r) => (t += `  [${icon(r.status)}] ${r.agent}: ${r.task}\n`));
