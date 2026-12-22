@@ -13,13 +13,15 @@
 | 8 | compliance-auditor | Technical Auditor / Data Quality | data-and-bias-audit |
 
 ## Who writes what
-- Each worker writes only its own files under data/out/ and one line to runlog.jsonl.
-- Only the Chief of Staff writes briefs/ and sends the daily email.
-- Only scripts/runlog.mjs writes to the Google Sheet ledger (columns: Timestamp | Agent Name | Task Performed | Output Status).
-
-## The two guardrails
-1. Outbound actions (send, post, submit, publish, spend) are held for the owner.
-2. Credentials are never created, entered or stored, and candidate data stays on this machine.
+- The Google Sheet is the database. Tabs: `Ledger` (one row per task), `Outputs` (full work), `Chat` (history).
+- Ledger columns: Task ID | Timestamp | Assigned By | Agent Name | Task Description | Priority | Status | Output / Result Link | Completion Time, then Task Title | Deadline | Started At | Blocked Reason | KPIs.
+- Only `apps-script/Code.gs` writes to the Sheet. The daily run and the dashboard call it with a secret.
+- Every number shown anywhere comes from `dashboard/metrics.js`.
 
 ## Statuses
-ok, partial, failed, skipped-already-ran, blocked-login
+Queued -> In Progress -> Completed, or Blocked with a reason. The Boss can send a blocked task back to Queued.
+
+## Guardrails
+1. Outbound actions (send, post, submit, publish, spend) are held for the owner.
+2. Candidate names become initials, and emails and phone numbers are removed, before anything leaves `data/`.
+3. Secrets live only in environment variables.

@@ -1,73 +1,54 @@
-# HR Agency - 8 autonomous AI employees
+# HR Agency: 8 autonomous employees and a Boss Command Center
 
-An AI HR agency built on the [markfulton/ai-employees](https://github.com/markfulton/ai-employees) kit format
-(ROLE.md, SCHEDULE.md, `routines/<id>/SKILL.md`, a shared run log). It covers candidate sourcing, resume parsing,
-onboarding tracks and pipeline management. One employee is the Project Manager: it audits the other seven,
-logs every run to a Google Sheet and emails a daily brief.
+One Project Manager and seven specialists do HR work: sourcing plans, resume parsing, candidate scoring, job descriptions and post drafts, onboarding plans, hiring numbers and data checks. Every task is a row in a Google Sheet. The Boss uses a private website to assign tasks, watch them, read reports and chat with the team. A report is emailed every day.
 
-> The upstream repo ships 8 non-HR roles (GTM, SEO, Sales, Chief of Staff and others). The 8 HR employees here are
-> new kits written in the same folder format, with a custom Google Sheet bridge and email bridge.
+Built on the folder format of [markfulton/ai-employees](https://github.com/markfulton/ai-employees).
 
-## The team
-
-| # | Employee | Role | Output |
-|---|---|---|---|
-| 1 | hr-chief-of-staff | Project Manager | Sheet ledger rows + daily email brief |
-| 2 | talent-sourcer | Lead Researcher | `sourcing_plan.md` |
-| 3 | resume-parser | Data Parser | `candidates.json` |
-| 4 | jd-outreach-writer | Content Writer | job descriptions, held outreach drafts |
-| 5 | pipeline-manager | Campaign Builder | `pipeline.csv` with scores and stages |
-| 6 | onboarding-coordinator | Onboarding Tracks | 30/60/90 checklists |
-| 7 | hr-analyst | Performance Analyst | `funnel_metrics.json` with bottleneck flags |
-| 8 | compliance-auditor | Technical Auditor | `audit_report.md` |
-
-## Architecture
+## How it works
 
 ```
-employees/*  (ROLE.md + routines)  ->  scripts/agents.mjs  ->  data/out/*
-                                         |
-                                   scripts/runlog.mjs  -> runlog.jsonl
-                                         |
-                              scripts/sheet_bridge.mjs  -> Apps Script web app -> Google Sheet "Ledger"
-                                                                  [Timestamp | Agent Name | Task Performed | Output Status]
-hr-chief-of-staff -> scripts/daily_brief.mjs -> Apps Script MailApp -> your inbox
+Boss -> dashboard (Vercel) -> api/ -> employee does the work -> Google Sheet
+GitHub Actions (weekdays)  -> scripts/run_all.mjs ------------> Google Sheet -> daily email
+                    dashboard, reports, chat and email all read the same Sheet
 ```
 
-## Automatic runs
+| Part | Files |
+|---|---|
+| Employees | `employees/*/ROLE.md`, `lib/employees.mjs`, `scripts/agents.mjs` |
+| Task life cycle | `lib/engine.mjs` |
+| Sheets bridge | `scripts/sheet_bridge.mjs`, `apps-script/Code.gs` |
+| Email bridge | `scripts/daily_brief.mjs`, `apps-script/Code.gs` |
+| Dashboard bridge | `dashboard/`, `api/state.mjs`, `api/tasks.mjs` |
+| Chat bridge | `api/chat.mjs`, `lib/chat.mjs` |
+| Installed roster | `.installed.json` |
 
-`.github/workflows/agency.yml` runs the agency every weekday at about 17:17 Asia/Karachi, then commits the outputs, run log, brief and dashboard data back to the repository. You can also start it from the Actions tab (**Run workflow**). To pause it, add a file named `PAUSED` to the repository root.
+The five dashboard modules are task assignment, task board, reports (charts, CSV, PDF), chat, and the team page.
 
-For Google Sheet rows and the email brief, add the repository secrets `SHEET_WEBHOOK_URL` and `WEBHOOK_SECRET` (Settings > Secrets and variables > Actions).
+## Rules or AI model
 
-The employees are rule-based scripts with templates; no AI model is called during a run.
+By default the employees and the chat use built-in rules and templates, which cost nothing. If a task is outside what they can do, it becomes **Blocked** with the reason. If you set `ANTHROPIC_API_KEY`, they use Claude (Messages API, `claude-opus-5-6`) and fall back to the rules if it fails. That is paid per use. `MAX_AI_MESSAGES_PER_DAY` limits AI chat (default 100).
 
-## Quick start
+## Try it on your computer
+
+Needs Node.js 22 or newer.
 
 ```bash
-node scripts/runlog.mjs --selftest      # expect: PASS runlog selftest
-node scripts/run_all.mjs                # runs all 8 employees, logs, builds the brief
+npm install
+cp .env.example .env      # set BOSS_PASSWORD and a SESSION_SECRET of 16+ characters
+npm start                 # http://localhost:4310
+npm run run               # the daily run
+npm test
 ```
 
-To connect the Google Sheet and email, follow `docs/RUNBOOK.md` (about 10 minutes), then:
+Without the Sheet settings, tasks are kept in `data/local-ledger.json`.
 
-```bash
-export SHEET_WEBHOOK_URL="https://script.google.com/macros/s/XXXX/exec"
-export WEBHOOK_SECRET="<value printed by setup() in Apps Script>"
-node scripts/run_all.mjs
-```
+## Put it online
 
-Rows that could not be delivered are kept in `data/ledger-queue.csv`; send them later with
-`node scripts/sheet_bridge.mjs --flush`.
-
-## Running with Claude Code (the ai-employees way)
-
-Open Claude Code in this folder and say: *"Install the HR Agency from this folder."* Each employee's routine is a
-scheduled job with the prompt `Read employees/<id>/routines/<routine>/SKILL.md and follow it.` Fire times are in
-`SCHEDULE.md`. `.installed.json` records the installed roster.
+Follow [docs/RUNBOOK.md](docs/RUNBOOK.md): Google Sheet, then Vercel, then GitHub Actions.
 
 ## Safety
 
-- Candidate data is fake sample data and stays on this machine.
-- Outreach drafts are held, nothing is sent to candidates.
-- The email bridge sends only to the Google account that owns the script.
-- The run logger refuses any record that contains an email, phone number, URL or secret.
+- Candidate data is fake sample data. Outside `data/`, names become initials and contact details are removed.
+- Posts and messages are only drafted. Nothing is published or sent to candidates.
+- The email goes only to the Google account that owns the Sheet.
+- To pause the daily run, add a file named `PAUSED`.

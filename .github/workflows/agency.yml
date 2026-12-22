@@ -25,6 +25,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: npm ci
+      - name: Check the Google Sheet connection is set
+        env:
+          SHEET_WEBHOOK_URL: ${{ secrets.SHEET_WEBHOOK_URL }}
+          WEBHOOK_SECRET: ${{ secrets.WEBHOOK_SECRET }}
+        run: |
+          if [ -z "$SHEET_WEBHOOK_URL" ] || [ -z "$WEBHOOK_SECRET" ]; then
+            echo "::error::Add the repository secrets SHEET_WEBHOOK_URL and WEBHOOK_SECRET"; exit 1
+          fi
       - name: Self-test the run logger
         run: node scripts/runlog.mjs --selftest
       - name: Run the 8 employees
@@ -32,17 +41,12 @@ jobs:
           SHEET_WEBHOOK_URL: ${{ secrets.SHEET_WEBHOOK_URL }}
           WEBHOOK_SECRET: ${{ secrets.WEBHOOK_SECRET }}
         run: node scripts/run_all.mjs ${{ inputs.force && '--force' || '' }}
-      - name: Build the dashboard data
-        run: node scripts/build_dashboard.mjs
       - name: Save the results
+        if: always() && hashFiles('runlog.jsonl') != ''
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add runlog.jsonl data/out briefs dashboard/data.json
+          git add runlog.jsonl data/out briefs
           git diff --cached --quiet && exit 0
           git commit -m "Daily agency run"
           git push
-      - name: Fail if any employee failed
-        run: |
-          today=$(TZ=Asia/Karachi date +%F)
-          ! grep "\"timestamp\":\"$today.*\"status\":\"failed\"" runlog.jsonl

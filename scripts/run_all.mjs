@@ -1,67 +1,64 @@
 #!/usr/bin/env node
-// Orchestrator: runs the 7 worker employees in dependency order, logs each run,
-// then the Project Manager (Chief of Staff) audits the log, writes the brief and emails it.
-// Usage: node scripts/run_all.mjs            (all agents)
-//        node scripts/run_all.mjs --force    (ignore the weekday and already-ran checks)
-//        node scripts/run_all.mjs --only resume-parser
+// The daily run: 7 employees do their routine, anything still queued on the dashboard gets done,
+// then the Project Manager audits the day and sends the email report. Every step is a row in the ledger.
+//   node scripts/run_all.mjs            all employees, once per weekday
+//   node scripts/run_all.mjs --force    ignore the weekday and already-ran checks
+//   node scripts/run_all.mjs --only resume-parser
 import fs from 'node:fs';
 import path from 'node:path';
-import * as A from './agents.mjs';
-import { logRun, timestamp } from './runlog.mjs';
-import { sendBrief, readToday } from './daily_brief.mjs';
+import { ROOT } from './agents.mjs';
+import { logRun, readToday } from './runlog.mjs';
+import { sheetConfigured } from './sheet_bridge.mjs';
+import { sendBrief } from './daily_brief.mjs';
+import { runRoutine } from '../lib/employees.mjs';
+import { workQueue } from '../lib/engine.mjs';
+import { getStore } from '../lib/store.mjs';
+import { iso, today } from '../dashboard/metrics.js';
 
-const PIPELINE = [
-  ['resume-parser', A.resumeParser],          // must run before agents that read candidates.json
-  ['talent-sourcer', A.talentSourcer],
-  ['jd-outreach-writer', A.jdWriter],
-  ['pipeline-manager', A.pipelineManager],
-  ['onboarding-coordinator', A.onboardingCoordinator],
-  ['hr-analyst', A.hrAnalyst],
-  ['compliance-auditor', A.complianceAuditor],
-];
-
+const ORDER = ['resume-parser', 'talent-sourcer', 'jd-outreach-writer', 'pipeline-manager', 'onboarding-coordinator', 'hr-analyst', 'compliance-auditor'];
+const PM = 'hr-chief-of-staff';
 const only = process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1] : null;
-const say = (s) => console.log(s);
-
 const force = process.argv.includes('--force');
-const paused = fs.existsSync(path.join(A.ROOT, 'PAUSED'));
-const weekday = new Date(`${timestamp().slice(0, 10)}T00:00:00Z`).getUTCDay(); // date in Asia/Karachi
-const done = new Set(readToday().filter((r) => r.status === 'ok' || r.status === 'partial').map((r) => r.agent));
+if (only && !ORDER.includes(only)) { console.error(`Unknown employee. Use one of: ${ORDER.join(', ')}`); process.exit(1); }
 
-if (paused) {
-  for (const agent of [...PIPELINE.map(([a]) => a), 'hr-chief-of-staff']) await logRun({ agent, task: 'Paused by the owner, nothing was run', status: 'skipped-paused' });
-  say('PAUSED file found: nothing was run.');
-  process.exit(0);
-}
-if (!force && (weekday === 0 || weekday === 6)) {
-  say('Weekend in Asia/Karachi: nothing to run (use --force to run anyway).');
-  process.exit(0);
-}
-if (!force && !only && done.has('hr-chief-of-staff') && PIPELINE.every(([a]) => done.has(a))) {
-  say('All agents already ran today: nothing to do (use --force to run again).');
-  process.exit(0);
-}
+const weekday = new Date(`${today()}T00:00:00Z`).getUTCDay();
+const done = new Set(readToday().filter((r) => ['ok', 'partial'].includes(r.status)).map((r) => r.agent));
+if (fs.existsSync(path.join(ROOT, 'PAUSED'))) { console.log('PAUSED file found: nothing was run.'); process.exit(0); }
+if (!force && (weekday === 0 || weekday === 6)) { console.log('Weekend in Asia/Karachi: nothing to run (use --force to run anyway).'); process.exit(0); }
+if (!force && !only && done.has(PM)) { console.log('Already ran today (use --force to run again).'); process.exit(0); }
 
-say('== HR Agency run ==');
-for (const [agent, fn] of PIPELINE) {
-  if (only && only !== agent && only !== 'hr-chief-of-staff') continue;
-  if (!force && done.has(agent)) {
-    await logRun({ agent, task: 'Already ran today', status: 'skipped-already-ran' });
-    say(`[skipped] ${agent.padEnd(24)} already ran today`);
-    continue;
-  }
-  let res;
-  try { res = fn(); } catch (e) { res = { task: `Run crashed: ${String(e.message).replace(/https?:\/\/\S+/g, '')}`.slice(0, 120), status: 'failed' }; }
-  const out = await logRun({ agent, task: res.task, status: res.status });
-  say(`[${res.status.padEnd(7)}] ${agent.padEnd(24)} ${res.task}  | sheet: ${out.sheet.delivered ? 'row added' : 'queued locally'}`);
+let undelivered = 0;
+let failed = 0;
+async function log(agent, r, startedAt) {
+  const out = await logRun({ agent, startedAt, ...r });
+  if (!out.sheet.delivered) undelivered++;
+  if (r.status === 'failed') failed++;
+  console.log(`[${r.status.padEnd(7)}] ${agent.padEnd(24)} ${r.summary} | ${out.sheet.delivered ? `${out.sheet.where}: row added` : `queued locally: ${out.sheet.detail}`}`);
 }
 
-// Project Manager: audits the other 7 agents, logs itself, then emails the brief.
-const brief = await sendBrief();
-const missing = (brief.text.match(/\[MISSING\]/g) || []).length;
-const pmStatus = missing ? 'partial' : 'ok';
-const pmTask = `Audited all 7 agents (${missing} missing) and ${brief.emailed ? 'emailed' : 'saved'} the daily brief`;
-const out = await logRun({ agent: 'hr-chief-of-staff', task: pmTask, status: pmStatus });
-say(`[${pmStatus.padEnd(7)}] ${'hr-chief-of-staff'.padEnd(24)} ${pmTask}  | sheet: ${out.sheet.delivered ? 'row added' : 'queued locally'}`);
-say('\n' + brief.text);
-say(brief.emailed ? 'EMAIL: sent via Apps Script' : `EMAIL: not sent from this machine (${brief.detail})`);
+console.log('== HR Agency run ==');
+for (const agent of ORDER) {
+  if ((only && only !== agent) || (!force && done.has(agent))) continue;
+  const startedAt = iso();
+  let r;
+  try { r = runRoutine(agent); } catch (e) { r = { summary: `Run crashed: ${e.message.replace(/https?:\/\/\S+/g, '').slice(0, 150)}`, status: 'failed' }; }
+  await log(agent, r, startedAt);
+}
+if (only) process.exit(failed ? 1 : 0);
+
+const startedAt = iso();
+const store = getStore();
+try {
+  const picked = await workQueue(store);
+  if (picked.length) console.log(`Worked on ${picked.length} waiting dashboard task(s): ${picked.map((t) => `${t.id} ${t.status}`).join(', ')}`);
+  const reported = new Set(readToday().filter((r) => ['ok', 'partial'].includes(r.status)).map((r) => r.agent));
+  const missing = ORDER.filter((a) => !reported.has(a));
+  // Logged first, so the Project Manager's own row is in the report it sends.
+  await log(PM, { summary: missing.length ? `Audited the team. No good run today from: ${missing.join(', ')}` : 'Audited all 7 employees and prepared the daily report', status: missing.length ? 'partial' : 'ok', output: missing.length ? `Missing: ${missing.join(', ')}` : 'All 7 employees reported today.' }, startedAt);
+  const brief = await sendBrief(store);
+  console.log('\n' + brief.text + '\n' + (brief.emailed ? 'EMAIL: sent to the sheet owner' : `EMAIL: not sent (${brief.detail})`));
+  if (sheetConfigured() && !brief.emailed) failed++;
+} catch (e) { console.error(`Project Manager step failed: ${e.message}`); failed++; }
+
+if (sheetConfigured() && undelivered) console.error(`${undelivered} row(s) did not reach the Google Sheet.`);
+process.exit(failed || (sheetConfigured() && undelivered) ? 1 : 0);

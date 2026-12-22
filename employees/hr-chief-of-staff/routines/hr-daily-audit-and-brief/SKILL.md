@@ -13,7 +13,7 @@ Fires weekdays at 18:00 Asia/Karachi.
 2. If the run already happened for today's date, record `skipped-already-ran` and stop.
 3. Read today's lines in runlog.jsonl and match them against the roster of 7 employees.
 4. Mark any employee with no run today as MISSING, and any non-ok status as NEEDS ATTENTION.
-5. Confirm each run produced a row in the Google Sheet; flush data/ledger-queue.csv if rows are queued (node scripts/sheet_bridge.mjs --flush).
+5. Confirm each run produced a row in the Google Sheet; flush data/ledger-queue.jsonl if rows are queued (node scripts/sheet_bridge.mjs --flush).
 6. Build the brief (node scripts/daily_brief.mjs): agents reported, attention list, one line per agent.
 7. Email the brief through the Apps Script bridge. The email goes to the owner's own address only.
 8. Log own run through scripts/runlog.mjs.

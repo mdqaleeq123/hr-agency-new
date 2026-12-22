@@ -1,5 +1,9 @@
 .env
+.env.local
 *.secret
 node_modules/
-data/ledger-queue.csv
+data/ledger-queue.jsonl
+data/local-ledger.json
 .DS_Store
+.vercel
+.claude/

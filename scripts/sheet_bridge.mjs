@@ -1,62 +1,41 @@
 #!/usr/bin/env node
-// Bridge 1: Google Sheet ledger.
-// Posts one row [Timestamp | Agent Name | Task Performed | Output Status] to the owner's own
-// Google Apps Script web app (apps-script/Code.gs), which appends it to the sheet.
-// If SHEET_WEBHOOK_URL is not set (or the call fails) the row is queued in data/ledger-queue.csv
-// so nothing is lost, and `node scripts/sheet_bridge.mjs --flush` retries the queue later.
+// Bridge 1: Google Sheet ledger. Every read and write goes to the owner's own Apps Script web app
+// (apps-script/Code.gs). A finished routine that cannot be delivered waits in data/ledger-queue.jsonl;
+// `node scripts/sheet_bridge.mjs --flush` sends it later. The script ignores a row it already has.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const QUEUE = path.join(ROOT, 'data', 'ledger-queue.csv');
-const HEADER = 'Timestamp,Agent Name,Task Performed,Output Status\n';
+const QUEUE = path.join(ROOT, 'data', 'ledger-queue.jsonl');
 
-const csv = (v) => `"${String(v).replace(/"/g, '""')}"`;
-const toCsvLine = (r) => [r.timestamp, r.agent, r.task, r.status].map(csv).join(',') + '\n';
+export const sheetConfigured = () => Boolean(process.env.SHEET_WEBHOOK_URL && process.env.WEBHOOK_SECRET);
 
-function queue(row) {
-  fs.mkdirSync(path.dirname(QUEUE), { recursive: true });
-  if (!fs.existsSync(QUEUE)) fs.writeFileSync(QUEUE, HEADER);
-  fs.appendFileSync(QUEUE, toCsvLine(row));
+export async function callSheet(action, payload = {}) {
+  if (!sheetConfigured()) throw new Error('SHEET_WEBHOOK_URL or WEBHOOK_SECRET is not set');
+  const res = await fetch(process.env.SHEET_WEBHOOK_URL, {
+    method: 'POST', redirect: 'follow', signal: AbortSignal.timeout(30000),
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ ...payload, action, secret: process.env.WEBHOOK_SECRET }),
+  });
+  let data;
+  try { data = JSON.parse(await res.text()); } catch { throw new Error(`Google Sheet gave an unexpected answer (HTTP ${res.status}). Check the web app is deployed for "Anyone".`); }
+  if (!data.ok) throw new Error(`Google Sheet: ${data.error}`);
+  return data;
 }
 
-async function post(payload) {
-  const url = process.env.SHEET_WEBHOOK_URL;
-  const secret = process.env.WEBHOOK_SECRET || '';
-  if (!url) return { ok: false, reason: 'SHEET_WEBHOOK_URL not set' };
-  try {
-    const res = await fetch(url, {
-      method: 'POST',
-      redirect: 'follow',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // avoids CORS preflight on Apps Script
-      body: JSON.stringify({ secret, ...payload }),
-    });
-    const text = await res.text();
-    return { ok: res.ok && text.includes('"ok":true'), reason: res.ok ? text.slice(0, 120) : `HTTP ${res.status}` };
-  } catch (e) {
-    return { ok: false, reason: String(e.message || e) };
+/** Adds one finished routine to the ledger. Never throws: undelivered rows are queued. */
+export async function pushTask(task, output) {
+  try { await callSheet('record', { task, output }); return { delivered: true }; } catch (e) {
+    fs.appendFileSync(QUEUE, JSON.stringify({ task, output }) + '\n');
+    return { delivered: false, detail: e.message };
   }
 }
-
-export async function pushRow(row) {
-  const r = await post({ action: 'log', row: [row.timestamp, row.agent, row.task, row.status] });
-  if (!r.ok) queue(row);
-  return { delivered: r.ok, detail: r.reason };
-}
-
-export async function postAction(payload) { return post(payload); }
 
 if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv.includes('--flush')) {
-  if (!fs.existsSync(QUEUE)) { console.log('queue empty'); process.exit(0); }
-  const lines = fs.readFileSync(QUEUE, 'utf8').trim().split('\n').slice(1);
+  const lines = fs.existsSync(QUEUE) ? fs.readFileSync(QUEUE, 'utf8').split('\n').filter(Boolean) : [];
   const rest = [];
-  let sent = 0;
-  for (const line of lines) {
-    const cells = [...line.matchAll(/"((?:[^"]|"")*)"/g)].map((m) => m[1].replace(/""/g, '"'));
-    const r = await post({ action: 'log', row: cells });
-    if (r.ok) sent++; else rest.push(line);
-  }
-  fs.writeFileSync(QUEUE, HEADER + rest.join('\n') + (rest.length ? '\n' : ''));
-  console.log(`flushed ${sent}, still queued ${rest.length}`);
+  for (const line of lines) { try { await callSheet('record', JSON.parse(line)); } catch (e) { rest.push(line); console.error(e.message); } }
+  if (lines.length) fs.writeFileSync(QUEUE, rest.map((l) => l + '\n').join(''));
+  console.log(`flushed ${lines.length - rest.length}, still queued ${rest.length}`);
 }

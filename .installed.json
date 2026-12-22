@@ -1,7 +1,7 @@
 {
   "agency": "HR Agency",
   "slug": "hr-agency",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "installedAt": "2026-11-03T22:00:00+05:00",
   "timezone": "Asia/Karachi",
   "basedOn": {
@@ -10,27 +10,88 @@
   },
   "harness": "claude-code",
   "employees": [
-    { "id": "hr-chief-of-staff",        "role": "Project Manager (Chief of Staff)", "folder": "employees/hr-chief-of-staff",        "routine": "hr-daily-audit-and-brief", "schedule": "weekdays 18:00", "isProjectManager": true },
-    { "id": "talent-sourcer",           "role": "Lead Researcher / Candidate Sourcer", "folder": "employees/talent-sourcer",        "routine": "sourcing-sweep",           "schedule": "weekdays 09:00" },
-    { "id": "resume-parser",            "role": "Data Parser",                      "folder": "employees/resume-parser",           "routine": "resume-intake",            "schedule": "weekdays 09:30" },
-    { "id": "jd-outreach-writer",       "role": "Content Writer",                   "folder": "employees/jd-outreach-writer",      "routine": "draft-jd-and-outreach",    "schedule": "weekdays 10:00" },
-    { "id": "pipeline-manager",         "role": "Campaign Builder / Pipeline",      "folder": "employees/pipeline-manager",        "routine": "pipeline-update",          "schedule": "weekdays 11:00" },
-    { "id": "onboarding-coordinator",   "role": "Onboarding Tracks",                "folder": "employees/onboarding-coordinator",  "routine": "onboarding-tracks",        "schedule": "weekdays 12:00" },
-    { "id": "hr-analyst",               "role": "Performance Analyst",              "folder": "employees/hr-analyst",              "routine": "funnel-metrics",           "schedule": "weekdays 15:00" },
-    { "id": "compliance-auditor",       "role": "Technical Auditor / Data Quality", "folder": "employees/compliance-auditor",      "routine": "data-and-bias-audit",      "schedule": "weekdays 16:00" }
+    {
+      "id": "hr-chief-of-staff",
+      "role": "Project Manager (Chief of Staff)",
+      "folder": "employees/hr-chief-of-staff",
+      "routine": "hr-daily-audit-and-brief",
+      "schedule": "weekdays 18:00",
+      "isProjectManager": true
+    },
+    {
+      "id": "talent-sourcer",
+      "role": "Lead Researcher / Candidate Sourcer",
+      "folder": "employees/talent-sourcer",
+      "routine": "sourcing-sweep",
+      "schedule": "weekdays 09:00"
+    },
+    {
+      "id": "resume-parser",
+      "role": "Data Parser",
+      "folder": "employees/resume-parser",
+      "routine": "resume-intake",
+      "schedule": "weekdays 09:30"
+    },
+    {
+      "id": "jd-outreach-writer",
+      "role": "Content Writer",
+      "folder": "employees/jd-outreach-writer",
+      "routine": "draft-jd-and-outreach",
+      "schedule": "weekdays 10:00"
+    },
+    {
+      "id": "pipeline-manager",
+      "role": "Campaign Builder / Pipeline",
+      "folder": "employees/pipeline-manager",
+      "routine": "pipeline-update",
+      "schedule": "weekdays 11:00"
+    },
+    {
+      "id": "onboarding-coordinator",
+      "role": "Onboarding Tracks",
+      "folder": "employees/onboarding-coordinator",
+      "routine": "onboarding-tracks",
+      "schedule": "weekdays 12:00"
+    },
+    {
+      "id": "hr-analyst",
+      "role": "Performance Analyst",
+      "folder": "employees/hr-analyst",
+      "routine": "funnel-metrics",
+      "schedule": "weekdays 15:00"
+    },
+    {
+      "id": "compliance-auditor",
+      "role": "Technical Auditor / Data Quality",
+      "folder": "employees/compliance-auditor",
+      "routine": "data-and-bias-audit",
+      "schedule": "weekdays 16:00"
+    }
   ],
   "automationBridges": {
     "runLogger": "scripts/runlog.mjs",
-    "sheetLedger": "scripts/sheet_bridge.mjs",
-    "dailyEmail": "scripts/daily_brief.mjs",
+    "sheets": "scripts/sheet_bridge.mjs",
+    "email": "scripts/daily_brief.mjs",
+    "dashboard": "dashboard/ + api/state.mjs + api/tasks.mjs",
+    "chat": "api/chat.mjs + lib/chat.mjs",
     "orchestrator": "scripts/run_all.mjs",
     "googleAppsScript": "apps-script/Code.gs",
-    "ledgerColumns": ["Timestamp", "Agent Name", "Task Performed", "Output Status"]
+    "ledgerColumns": [
+      "Task ID",
+      "Timestamp",
+      "Assigned By",
+      "Agent Name",
+      "Task Description",
+      "Priority",
+      "Status",
+      "Output / Result Link",
+      "Completion Time"
+    ]
   },
   "guardrails": {
     "outboundActionsHeld": true,
     "noCredentialsInFiles": true,
-    "candidateDataLocalOnly": true,
-    "note": "Emails and sheet writes go only to the owner's own Apps Script web app. Nothing is sent to candidates."
+    "candidateDataLocalOnly": false,
+    "note": "Candidate data is fake sample data. Names become initials and contact details are removed before anything reaches the Sheet, the dashboard or the email. The email goes only to the Sheet owner. Nothing is sent to candidates."
   }
 }

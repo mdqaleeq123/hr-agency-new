@@ -2,11 +2,20 @@
 // and returns { task, status }. Candidate data never leaves this machine; only the one-line
 // task description and status go to the ledger (runlog.mjs refuses anything containing PII).
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const D = (...p) => path.join(ROOT, 'data', ...p);
+function dataDir() {
+  if (process.env.AGENCY_DATA_DIR) return process.env.AGENCY_DATA_DIR;
+  if (!process.env.VERCEL) return path.join(ROOT, 'data');
+  const tmp = path.join(os.tmpdir(), 'hr-agency-data'); // a hosted function may only write to its temp folder
+  if (!fs.existsSync(tmp)) fs.cpSync(path.join(ROOT, 'data'), tmp, { recursive: true });
+  return tmp;
+}
+export const DATA = dataDir();
+const D = (...p) => path.join(DATA, ...p);
 const OUT = D('out');
 fs.mkdirSync(OUT, { recursive: true });
 

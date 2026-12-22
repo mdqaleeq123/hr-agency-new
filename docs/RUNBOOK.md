@@ -1,61 +1,52 @@
-# Runbook: connect the Sheet, email, GitHub and record the video
+# Setup and hosting guide
 
-Follow in order. Each step says what to capture for the submission.
+Do the steps in order. Never put a password or secret in the code, in chat or in a screenshot.
 
-## 1. Create the Google Sheet and the bridge (5 min)
-1. Go to sheets.new and name it **HR Agency Ledger**.
-2. Extensions > Apps Script. Delete the sample code and paste all of `apps-script/Code.gs`.
-3. In the function dropdown choose **setup**, click Run, and approve permissions. This creates the `Ledger` tab with the header
-   `Timestamp | Agent Name | Task Performed | Output Status`, colours the status column, installs a daily 18:30 email trigger,
-   and prints a WEBHOOK_SECRET in the Execution log. Copy that secret.
-4. Deploy > New deployment > type **Web app** > Execute as **Me** > Who has access **Anyone** > Deploy. Copy the `/exec` URL.
-5. Share the Sheet as "Anyone with the link can view" for your submission link (Share button, top right).
+## 1. Google Sheet
+1. Open the Sheet **HR Agency Ledger**, then Extensions > Apps Script.
+2. Replace everything there with `apps-script/Code.gs` and save.
+3. Choose **setup** at the top, press Run and approve. New tabs appear: Ledger, Outputs, Chat. The old 4-column tab is kept as "Ledger (old 4 columns)" and its rows are copied over.
+4. Deploy. First time: Deploy > New deployment > Web app > Execute as **Me** > Access **Anyone**. Updating: Deploy > Manage deployments > pencil > Version **New version** > Deploy. The URL stays the same.
+5. Find `WEBHOOK_SECRET` in Project Settings > Script properties. Optional: add `DASHBOARD_URL` there so the email links to the site.
+6. Share the Sheet as "Anyone with the link: Viewer". The secret is not in the Sheet.
 
-## 2. Run the agency locally (2 min)
-```bash
-export SHEET_WEBHOOK_URL="<the /exec URL>"
-export WEBHOOK_SECRET="<the secret>"
-node scripts/run_all.mjs
-```
-Expected: 8 lines ending `sheet: row added`, then the brief, then `EMAIL: sent via Apps Script`.
-Check: the Sheet has 8 new rows, and an email titled `[HR Agency] Daily brief <date>` is in your inbox.
-Take a screenshot of the Sheet and of the email, and copy the email (Forward as attachment or print to PDF).
+## 2. Vercel (website)
+1. In the Vercel project: Settings > Environment Variables. Add for Production:
 
-If the Sheet shows no rows: open the Web app URL in a browser tab. If it says you need to authorise, redo step 1.4.
-Rows that failed are in `data/ledger-queue.csv`; run `node scripts/sheet_bridge.mjs --flush`.
+| Name | Value |
+|---|---|
+| `BOSS_USERNAME` | the login name for the lecturer |
+| `BOSS_PASSWORD` | a new password used only here |
+| `SESSION_SECRET` | any random text of 16+ characters |
+| `SHEET_WEBHOOK_URL` | the web app URL ending in `/exec` |
+| `WEBHOOK_SECRET` | from step 1.5 |
+| `SHEET_URL` | the Sheet's share link (optional) |
+| `ANTHROPIC_API_KEY` | only for AI mode (optional, paid) |
 
-## 3. Make the daily email automatic
-The Apps Script trigger from `setup()` emails a brief from the Sheet every day at about 18:30, even when your laptop is off.
-Schedule the local run with Claude Code or cron (weekdays 09:00):
-```
-0 9 * * 1-5  cd /path/to/hr-agency && SHEET_WEBHOOK_URL=... WEBHOOK_SECRET=... node scripts/run_all.mjs
-```
-Run it on two different days so the inbox shows more than one confirmation email.
+2. Redeploy, open the site and sign in. Assign one task and check its row in the Sheet.
 
-## 4. Push to GitHub
-```bash
-cd hr-agency
-git init && git add . && git commit -m "HR Agency: 8 AI employees, sheet and email bridges"
-git branch -M main
-git remote add origin https://github.com/<your-username>/hr-agency.git
-git push -u origin main
-```
-Create the empty repo first on github.com (New repository, no README). Submit the repo URL. Confirm `.installed.json`
-and `scripts/` are visible on the repo page. Never commit `.env` or your webhook secret.
+## 3. GitHub Actions (daily run)
+1. Repository > Settings > Secrets and variables > Actions. Add `SHEET_WEBHOOK_URL` and `WEBHOOK_SECRET`.
+2. Actions > HR Agency daily run > Run workflow, with "force" ticked. The Sheet gets 8 new rows and the email arrives.
+3. After that it runs by itself every weekday at about 17:17 Karachi time. If it does not run, the Sheet still sends a report at about 18:30.
 
-## 5. Screen recording (aim for 5 to 8 minutes)
-Use OBS, Win+G (Windows) or QuickTime (Mac). Show in this order:
-1. The repo folder tree and `.installed.json`.
-2. Terminal: `node scripts/runlog.mjs --selftest` then `node scripts/run_all.mjs` (the live run).
-3. `data/out/` files being created, open `pipeline.csv` and `audit_report.md`.
-4. The Google Sheet filling with 8 rows.
-5. The inbox with the daily brief email.
-6. Optional: open Claude Code in the folder and say "Install the HR Agency from this folder".
-Say what each agent does as its line appears.
+## If something fails
+- "unauthorized": the two copies of `WEBHOOK_SECRET` differ.
+- "run setup() in Apps Script first": do step 1.3.
+- "unexpected answer": the web app is not deployed with access **Anyone**.
+- The site still behaves like before after a script change: you must deploy a **New version** (step 1.4).
 
-## 6. Submission checklist
-- [ ] 1-page agency plan (`HR_Agency_Plan.docx` or PDF)
-- [ ] Google Sheet link and confirmation email copies
-- [ ] GitHub link (shows `.installed.json`, scripts, apps-script)
-- [ ] Screen recording video
-- [ ] Project PowerPoint (`HR_Agency_Project.pptx`)
+## 4. Video (8 to 15 minutes)
+1. Terminal: `npm run selftest`, then `npm run run -- --force`, and the files in `data/out/`.
+2. The new Sheet rows and the email.
+3. The site: sign in, assign a task to the Project Manager and one to an employee, watch the statuses change, open a finished task.
+4. Reports: today and week, CSV and PDF.
+5. Chat: ask the six example questions, including the one that creates a task.
+
+## 5. Before submitting
+- [ ] Proposal and proof that the lecturer approved it
+- [ ] Agency plan
+- [ ] Site URL with test login, Sheet link, GitHub link
+- [ ] 3 daily emails from 3 different days, with real tasks in them
+- [ ] Video and presentation with dashboard screenshots
+- [ ] Keep the site online until grades are published

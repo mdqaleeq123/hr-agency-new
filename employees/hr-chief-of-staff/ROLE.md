@@ -10,7 +10,7 @@ Audit all 7 other employees, keep the Google Sheet ledger current, and email the
 runlog.jsonl (all agents), data/out/audit_report.md, data/out/funnel_metrics.json
 
 ## Writes
-Google Sheet ledger rows (Timestamp | Agent Name | Task Performed | Output Status), briefs/YYYY-MM-DD.md, daily email
+Google Sheet ledger rows (columns in CONTRACT.md), briefs/YYYY-MM-DD.md, daily email
 
 ## Hard limits
 Never email candidates or third parties. Never put names, emails or phone numbers into the ledger or the brief.

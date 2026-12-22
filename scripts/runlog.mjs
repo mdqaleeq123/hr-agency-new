@@ -1,48 +1,42 @@
 #!/usr/bin/env node
-// Shared run logger. Every agent calls this once per run.
-// Appends one JSON line to runlog.jsonl and, via sheet_bridge, one row to the Google Sheet ledger.
-// Columns: Timestamp | Agent Name | Task Performed | Output Status
+// Shared run logger. Every routine calls this once per run. It appends one line to runlog.jsonl
+// and one row to the ledger (columns: see CONTRACT.md).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { pushRow } from './sheet_bridge.mjs';
+import { pushTask, sheetConfigured } from './sheet_bridge.mjs';
+import { getStore } from '../lib/store.mjs';
+import { iso, today } from '../dashboard/metrics.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const LOG = path.join(ROOT, 'runlog.jsonl');
-const STATUSES = new Set(['ok', 'partial', 'failed', 'skipped-already-ran', 'skipped-paused', 'blocked-login']);
+const LOG = process.env.RUNLOG || path.join(ROOT, 'runlog.jsonl');
+const STATUSES = new Set(['ok', 'partial', 'failed']);
+const TITLES = { 'hr-chief-of-staff': 'Daily audit and report', 'talent-sourcer': 'Daily sourcing plan', 'resume-parser': 'Daily resume intake', 'jd-outreach-writer': 'Daily job descriptions and outreach drafts',
+  'pipeline-manager': 'Daily pipeline update', 'onboarding-coordinator': 'Daily onboarding plans', 'hr-analyst': 'Daily hiring metrics', 'compliance-auditor': 'Daily data and bias audit' };
 
-// Refuse records that carry secrets or candidate PII (emails, phone numbers, URLs).
+// Refuse records that carry secrets or candidate contact details.
 const PII = [/[\w.+-]+@[\w-]+\.[\w.]+/, /\+?\d[\d\s().-]{8,}\d/, /https?:\/\//i, /(api[_-]?key|password|token)\s*[:=]/i];
 
-export function timestamp(d = new Date()) {
-  // Local-style ISO string with the Asia/Karachi offset for readability in the sheet.
-  const fmt = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Karachi', dateStyle: 'short', timeStyle: 'medium' });
-  return fmt.format(d).replace(' ', 'T') + '+05:00';
+export function readToday() {
+  if (!fs.existsSync(LOG)) return [];
+  return fs.readFileSync(LOG, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)).filter((r) => r.timestamp.startsWith(today()));
 }
 
-export async function logRun({ agent, task, status }) {
+export async function logRun({ agent, summary, status, kpis = '', output = '', startedAt = iso() }) {
   if (!STATUSES.has(status)) throw new Error(`bad status: ${status}`);
-  for (const field of [agent, task]) {
-    if (PII.some((re) => re.test(field))) throw new Error('runlog refused: record contains PII or a secret');
-  }
-  const row = { timestamp: timestamp(), agent, task, status };
-  fs.appendFileSync(LOG, JSON.stringify(row) + '\n');
-  const sheet = await pushRow(row); // never throws; falls back to local CSV queue
-  return { row, sheet };
+  if ([agent, summary].some((f) => PII.some((re) => re.test(f)))) throw new Error('runlog refused: record contains contact details or a secret');
+  const now = iso();
+  fs.appendFileSync(LOG, JSON.stringify({ timestamp: now, agent, task: summary, status }) + '\n');
+  const failed = status === 'failed';
+  const task = { timestamp: startedAt, assignedBy: 'Schedule', agent, title: TITLES[agent] || 'Daily routine', description: TITLES[agent] || 'Daily routine', priority: 'Medium',
+    status: failed ? 'Blocked' : 'Completed', result: (status === 'partial' ? 'Needs review: ' : '') + summary, startedAt, completedAt: failed ? '' : now, blockedReason: failed ? summary : '', kpis };
+  if (!sheetConfigured()) { await getStore().record(task, output); return { sheet: { delivered: true, where: 'local file' } }; }
+  return { sheet: { where: 'Google Sheet', ...(await pushTask(task, output)) } };
 }
 
-// CLI: node scripts/runlog.mjs --agent X --task "Y" --status ok
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const a = process.argv.slice(2);
-  const get = (k) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : undefined; };
-  if (a.includes('--selftest')) {
-    let refused = false;
-    try { await logRun({ agent: 'x', task: 'mail bob@example.com', status: 'ok' }); } catch { refused = true; }
-    let badStatus = false;
-    try { await logRun({ agent: 'x', task: 'ok task', status: 'nope' }); } catch { badStatus = true; }
-    console.log(refused && badStatus ? 'PASS runlog selftest' : 'FAIL runlog selftest');
-    process.exit(refused && badStatus ? 0 : 1);
-  }
-  const out = await logRun({ agent: get('--agent'), task: get('--task'), status: get('--status') });
-  console.log(JSON.stringify(out));
+if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv.includes('--selftest')) {
+  const refuses = async (r) => { try { await logRun(r); return false; } catch { return true; } };
+  const pass = await refuses({ agent: 'x', summary: 'mail bob@example.com', status: 'ok' }) && await refuses({ agent: 'x', summary: 'fine', status: 'nope' });
+  console.log(pass ? 'PASS runlog selftest' : 'FAIL runlog selftest');
+  process.exit(pass ? 0 : 1);
 }

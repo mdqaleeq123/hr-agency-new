@@ -1,14 +1,14 @@
 {
-  "buildCommand": null,
-  "installCommand": null,
+  "$schema": "https://openapi.vercel.sh/vercel.json",
   "outputDirectory": "dashboard",
-  "cleanUrls": true,
+  "functions": { "api/*.mjs": { "maxDuration": 60, "includeFiles": "{data,employees}/**" } },
   "headers": [
     {
       "source": "/(.*)",
       "headers": [
         { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }
+        { "key": "X-Frame-Options", "value": "DENY" },
+        { "key": "Referrer-Policy", "value": "same-origin" }
       ]
     }
   ]
