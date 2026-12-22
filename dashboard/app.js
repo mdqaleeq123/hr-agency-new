@@ -180,9 +180,19 @@ function jobs() {
   $('jobNote').textContent = busy ? `The Talent Sourcer is researching now: ${busy.title}. This takes a few seconds.` : j.taskId ? `${j.result} Searched ${when(j.updated)}, ${j.taskId}.` : '';
   fill($('jArea'), 'All places', ['Latvia', 'Europe', 'Remote'].map((a) => [a, `${a} (${j.rows.filter((r) => r.area === a).length})`]));
   const shown = j.rows.filter((r) => !$('jArea').value || r.area === $('jArea').value);
-  $('jobList').innerHTML = shown.length ? `<table><thead><tr><th>Job</th><th>Company</th><th>Place</th><th>Salary</th><th>Posted</th><th>Source</th></tr></thead><tbody>${shown.map((r) => `<tr><td>${/^https:/.test(r.url) ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title)}</a>` : esc(r.title)}</td><td>${esc(r.company)}</td><td>${esc(r.place)}</td><td>${esc(r.salary || '-')}</td><td class="nowrap">${esc(r.posted)}</td><td>${esc(r.source)}</td></tr>`).join('')}</tbody></table>` : `<p class="empty">${j.taskId ? 'No jobs here. Choose another place.' : 'No search yet. Type a job and press Run agent. Leave it empty to see the newest jobs.'}</p>`;
+  $('jobList').innerHTML = shown.length ? `<table><thead><tr><th>Job</th><th>Company</th><th>Place</th><th>Salary</th><th>Posted</th><th>Source</th><th aria-label="Hire"></th></tr></thead><tbody>${shown.map((r, i) => `<tr><td>${/^https:/.test(r.url) ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title)}</a>` : esc(r.title)}</td><td>${esc(r.company)}</td><td>${esc(r.place)}</td><td>${esc(r.salary || '-')}</td><td class="nowrap">${esc(r.posted)}</td><td>${esc(r.source)}</td><td><button type="button" data-hire="${i}" aria-label="Hire for this: ${esc(r.title)}">Hire for this</button></td></tr>`).join('')}</tbody></table>` : `<p class="empty">${j.taskId ? 'No jobs here. Choose another place.' : 'No search yet. Type a job and press Run agent. Leave it empty to see the newest jobs.'}</p>`;
 }
 $('jArea').onchange = jobs;
+// A real job becomes an open role. The Boss checks the details, because the job sites do not list the skills.
+$('jobList').onclick = (e) => {
+  const i = e.target.dataset.hire; if (i === undefined) return;
+  const r = state.jobs.rows.filter((x) => !$('jArea').value || x.area === $('jArea').value)[i];
+  const f = document.querySelector('[data-hiring="role"]'); f.reset(); f.querySelector('.error').textContent = '';
+  f.elements.title.value = r.title.slice(0, 80); f.elements.location.value = r.place.slice(0, 80);
+  $('roleFrom').innerHTML = `From ${/^https:/.test(r.url) ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">the job at ${esc(r.company)}</a>` : esc(r.company)}. Open it to see the years and skills, then fill them in.`;
+  $('roleFrom').hidden = false; $('addRole').showModal();
+};
+$('addRole').addEventListener('close', () => { $('roleFrom').hidden = true; });
 $('jobForm').onsubmit = async (e) => {
   e.preventDefault(); const f = e.target; const b = f.querySelector('button'); $('jobError').textContent = '';
   const areas = new FormData(f).getAll('area'); if (!areas.length) { $('jobError').textContent = 'Choose at least one place'; return; }

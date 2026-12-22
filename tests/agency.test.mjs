@@ -81,6 +81,7 @@ test("the lecturer's six example questions", async () => {
   const blocked = (await ask('Which tasks are blocked, and why?')).reply;
   for (const t of tasks.filter((x) => x.status === 'Blocked')) assert.ok(blocked.includes(t.id) && blocked.includes(t.blockedReason));
   const best = metrics.EMPLOYEES.map((e) => metrics.employeeReport(tasks, e.id, 'week')).sort((a, b) => b.completed - a.completed)[0];
+  const each = (await ask('What did each employee do today?')).reply; assert.match(each, /^Work today, by employee:/); assert.equal(each.split('\n').length, 9);
   const most = (await ask('Which employee completed the most tasks this week?')).reply;
   assert.ok(most.includes(best.name) && most.includes(String(best.completed)));
 });

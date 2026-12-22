@@ -32,7 +32,7 @@ Backup by hand: add `SHEET_WEBHOOK_URL` and `WEBHOOK_SECRET` as GitHub Actions s
 
 ## Job search
 
-Open **Jobs**, type a job, choose the places and press **Run agent**. The Talent Sourcer searches four free public sources and lists the jobs with links. No key is needed. The daily run repeats the last search.
+Open **Jobs**, type a job, choose the places and press **Run agent**. The Talent Sourcer searches four free public sources and lists the jobs with links. No key is needed. The daily run repeats the last search. **Hire for this** turns a job into an open role on the Hiring page.
 Latvia shows public sector jobs only, with Latvian titles. Common English words such as nurse, teacher or accountant are translated for the search.
 
 ## If something fails
