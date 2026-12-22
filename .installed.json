@@ -3,7 +3,7 @@
   "slug": "hr-agency",
   "version": "2.0.0",
   "installedAt": "2026-11-03T22:00:00+05:00",
-  "timezone": "Asia/Karachi",
+  "timezone": "Europe/Riga",
   "basedOn": {
     "repo": "https://github.com/markfulton/ai-employees",
     "note": "Same kit layout as ai-employees (ROLE.md, SCHEDULE.md, routines/<id>/SKILL.md, runlog.jsonl). The HR roles are custom kits written for this assignment because the upstream repo ships 8 non-HR roles."

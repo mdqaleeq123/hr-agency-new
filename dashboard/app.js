@@ -1,8 +1,8 @@
-import { EMPLOYEES, STATUSES, PRIORITIES, KPIS, nameOf, summary, employeeReport, dailyCompleted, completedIn, range, postRows, waitingPosts, isOpen, isOverdue, duration, dayOf, today, addDays } from './metrics.js';
+import { EMPLOYEES, STATUSES, PRIORITIES, KPIS, nameOf, summary, employeeReport, dailyCompleted, completedIn, range, postRows, waitingPosts, isOpen, isOverdue, duration, dayOf, today, addDays, newest } from './metrics.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const when = (t) => { const d = new Date(t); return t && !Number.isNaN(+d) ? d.toLocaleString('en-GB', { timeZone: 'Asia/Karachi', dateStyle: 'medium', timeStyle: 'short' }) : '-'; };
+const when = (t) => { const d = new Date(t); return t && !Number.isNaN(+d) ? d.toLocaleString('en-GB', { timeZone: 'Europe/Riga', dateStyle: 'medium', timeStyle: 'short' }) : '-'; };
 const BADGE = { Completed: 'done', 'In Progress': 'run', Blocked: 'stop', Queued: '' };
 const badge = (s) => `<span class="badge ${BADGE[s]}">${esc(s)}</span>`;
 const PERIOD = { today: 'today', week: 'this week', all: 'all time' };
@@ -70,7 +70,7 @@ function team() {
     ...waitingPosts(state.tasks).reverse().map((p) => row(p, '<span class="badge">To publish</span>', `${p.drafts} ${p.platform} draft${p.drafts > 1 ? 's' : ''}. Post them, then add the links.`)),
   ];
   $('attention').innerHTML = todo.slice(0, 6).join('') + (todo.length > 6 ? `<p class="empty">and ${todo.length - 6} more on the Tasks page</p>` : '') || '<p class="empty">Nothing is waiting for you.</p>';
-  const events = state.tasks.flatMap((t) => [[t.timestamp, t, 'was given'], [t.status === 'In Progress' && t.startedAt, t, 'started'], [t.completedAt, t, 'finished']]).filter((e) => e[0]).sort((a, b) => b[0].localeCompare(a[0]));
+  const events = state.tasks.flatMap((t) => [[t.timestamp, t, 'was given'], [t.status === 'In Progress' && t.startedAt, t, 'started'], [t.completedAt, t, 'finished']]).filter((e) => e[0]).sort((a, b) => newest(a[0], b[0]));
   $('activity').innerHTML = events.slice(0, 8).map(([at, t, did]) => `<button class="item" data-id="${esc(t.id)}"><small>${when(at)}</small><span>${esc(nameOf(t.agent))} ${did} <b>${esc(t.title)}</b></span></button>`).join('') || '<p class="empty">No activity yet.</p>';
   $('cards').innerHTML = EMPLOYEES.map((e) => {
     const r = employeeReport(state.tasks, e.id);

@@ -1,7 +1,7 @@
 # Campaign Builder / Pipeline Manager
 
 **Employee id:** pipeline-manager
-**Agency:** HR Agency (Asia/Karachi)
+**Agency:** HR Agency (Europe/Riga)
 
 ## Mission
 Match candidates to requisitions, score them and keep every candidate in the right pipeline stage.

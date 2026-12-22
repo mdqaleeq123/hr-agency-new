@@ -7,7 +7,7 @@ metadata:
 
 # draft-jd-and-outreach
 
-Fires weekdays at 10:00 Asia/Karachi.
+Fires weekdays at 10:00 Europe/Riga.
 
 1. If a file named PAUSED exists in the agency folder, record `skipped-paused` and stop.
 2. If the run already happened for today's date, record `skipped-already-ran` and stop.

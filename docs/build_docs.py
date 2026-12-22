@@ -60,7 +60,7 @@ ROLES = [['Employee', 'Responsibilities', 'Inputs', 'Outputs', 'Tools', 'KPIs', 
 PLAN = [
     ('h1', 'Agency Plan: HR Agency'), ('p', 'An HR and recruitment agency for small companies: one Project Manager and seven specialists. The Boss gives tasks to the Project Manager or to any employee.'),
     ('h2', 'Workflow'), ('img', 'workflow.png'),
-    ('p', 'Every task moves from Queued to In Progress to Completed, or to Blocked with a reason the Boss can answer. The daily run is every weekday between 17:00 and 18:00 (Asia/Karachi). Nothing is published or sent to candidates without the Boss.'),
+    ('p', 'Every task moves from Queued to In Progress to Completed, or to Blocked with a reason the Boss can answer. The daily run is every weekday between 14:00 and 15:00 (Riga time). Nothing is published or sent to candidates without the Boss.'),
     ('h2', 'The team'), ('table', ROLES)]
 
 def docx_out(name, blocks, wide):

@@ -1,7 +1,7 @@
 # Technical Auditor / Data Quality
 
 **Employee id:** compliance-auditor
-**Agency:** HR Agency (Asia/Karachi)
+**Agency:** HR Agency (Europe/Riga)
 
 ## Mission
 Catch data mismatches and biased wording before they reach a candidate or a decision.

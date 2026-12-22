@@ -145,14 +145,19 @@ test('live job search: page, chat, filters and sources that are down', async () 
   down = true; assert.match((await ask('Find nurse jobs')).reply, /Not reached: /); down = false;
   assert.match((await settle((await call('tasks', { agent: 'talent-sourcer', title: 'Make a sourcing plan for the open roles', priority: 'Low', deadline: metrics.today() })).task.id)).result, /sourcing plan/);
 });
+test('times are in Riga, in winter and in summer, and old rows still sort correctly', () => {
+  assert.equal(metrics.iso(new Date('2026-12-22T12:00:00.900Z')), '2026-12-22T14:00:00+02:00'); assert.equal(metrics.iso(new Date('2026-07-01T12:00:00Z')), '2026-07-01T15:00:00+03:00');
+  assert.equal(metrics.dayOf('2026-12-23T01:30:00+05:00'), '2026-12-22'); assert.equal(metrics.dayOf('2026-12-22'), '2026-12-22'); assert.equal(metrics.dayOf(''), '');
+  assert.deepEqual(['2026-12-22T15:27:00+05:00', '2026-12-22T14:05:00+02:00'].sort(metrics.newest)[0], '2026-12-22T14:05:00+02:00');
+});
 test('the daily run: every employee once, one email, even when it is called twice at the same time', async () => {
   const { closed, dailyRun, TEAM } = await import('../lib/daily.mjs'); const { getStore } = await import('../lib/store.mjs');
-  assert.equal(closed('2026-12-22T17:30:00+05:00'), ''); assert.match(closed('2026-12-22T16:59:00+05:00'), /between/); assert.match(closed('2026-12-22T18:21:00+05:00'), /between/); assert.match(closed('2026-12-26T17:30:00+05:00'), /weekend/);
+  assert.equal(closed('2026-12-22T14:30:00+02:00'), ''); assert.match(closed('2026-12-22T13:59:00+02:00'), /not time/); assert.match(closed('2026-12-22T15:21:00+02:00'), /not time/); assert.match(closed('2026-12-26T14:30:00+02:00'), /weekend/);
   process.env.CRON_SECRET = 'cron-fixture'; assert.equal((await call('daily', null, { c: '' })).status, 401); delete process.env.CRON_SECRET;
   const real = getStore(); let emails = 0; const store = { ...real, brief: async () => { emails++; return real.brief(); } };
   const runs = await Promise.all([dailyRun(store), dailyRun(store)]); runs.push(await dailyRun(store));
   assert.deepEqual(runs.map((r) => r.ran).sort(), [false, false, true]); assert.equal(emails, 1); assert.equal(runs.find((r) => r.ran).problems, 0);
-  const rows = (await call('state')).tasks.filter((t) => t.timestamp === `${metrics.today()}T17:00:00+05:00`);
+  const rows = (await call('state')).tasks.filter((t) => t.timestamp === metrics.iso(new Date(`${metrics.today()}T12:00:00Z`)));
   assert.deepEqual(rows.map((t) => t.agent).sort(), [...TEAM, 'hr-chief-of-staff'].sort()); assert.ok(rows.every((t) => t.status === 'Completed'));
   assert.ok((await call('state')).tasks.some((t) => t.assignedBy === 'Schedule' && t.description === 'Daily repeat of the last job search'));
 });

@@ -1,7 +1,7 @@
 # Project Manager (Chief of Staff)
 
 **Employee id:** hr-chief-of-staff
-**Agency:** HR Agency (Asia/Karachi)
+**Agency:** HR Agency (Europe/Riga)
 
 ## Mission
 Audit all 7 other employees, keep the Google Sheet ledger current, and email the owner one scannable brief every weekday.

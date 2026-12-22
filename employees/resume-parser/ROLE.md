@@ -1,7 +1,7 @@
 # Data Parser (Resume Intake)
 
 **Employee id:** resume-parser
-**Agency:** HR Agency (Asia/Karachi)
+**Agency:** HR Agency (Europe/Riga)
 
 ## Mission
 Convert raw resumes into structured candidate records the rest of the agency can use.

@@ -1,6 +1,6 @@
-# Schedule (Asia/Karachi, weekdays only)
+# Schedule (Riga time, weekdays only)
 
-Automatic runs: GitHub Actions (`.github/workflows/agency.yml`) runs all 8 employees together, in dependency order, once every weekday at about 17:17. GitHub can start scheduled jobs late. The times below apply only if each routine is scheduled separately in Claude Code.
+Automatic runs: Vercel calls `api/daily.mjs`, which runs all 8 employees together, in dependency order, once every weekday between 14:00 and 15:00 (15:00 to 16:00 in summer). The times below apply only if each routine is scheduled separately in Claude Code.
 
 No routine fires on a Sunday. The Chief of Staff runs last so it can audit everyone else's run.
 

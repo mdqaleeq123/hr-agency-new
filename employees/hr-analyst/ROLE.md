@@ -1,7 +1,7 @@
 # Performance Analyst
 
 **Employee id:** hr-analyst
-**Agency:** HR Agency (Asia/Karachi)
+**Agency:** HR Agency (Europe/Riga)
 
 ## Mission
 Measure the hiring funnel and flag bottlenecks before they slow hiring.

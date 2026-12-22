@@ -20,7 +20,7 @@
  * Update: Deploy > Manage deployments > Edit > Version: New version > Deploy (the URL stays the same).
  */
 
-const TZ = 'Asia/Karachi';
+const TZ = 'Europe/Riga';
 const LEDGER = 'Ledger';
 const OUTPUTS = 'Outputs';
 const CHAT = 'Chat';

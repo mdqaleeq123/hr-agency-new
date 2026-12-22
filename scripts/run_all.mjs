@@ -26,7 +26,7 @@ if (only && !ORDER.includes(only)) { console.error(`Unknown employee. Use one of
 const weekday = new Date(`${today()}T00:00:00Z`).getUTCDay();
 const done = new Set(readToday().filter((r) => ['ok', 'partial'].includes(r.status)).map((r) => r.agent));
 if (fs.existsSync(path.join(ROOT, 'PAUSED'))) { console.log('PAUSED file found: nothing was run.'); process.exit(0); }
-if (!force && (weekday === 0 || weekday === 6)) { console.log('Weekend in Asia/Karachi: nothing to run (use --force to run anyway).'); process.exit(0); }
+if (!force && (weekday === 0 || weekday === 6)) { console.log('Weekend in Europe/Riga: nothing to run (use --force to run anyway).'); process.exit(0); }
 if (!force && !only && done.has(PM)) { console.log('Already ran today (use --force to run again).'); process.exit(0); }
 
 let undelivered = 0;

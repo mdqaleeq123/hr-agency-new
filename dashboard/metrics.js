@@ -1,6 +1,6 @@
 // The one place where numbers are calculated. The dashboard (browser) and the Project Manager
 // chat (server) both import this file, so their answers always match each other and the sheet.
-export const TZ = 'Asia/Karachi';
+export const TZ = 'Europe/Riga';
 export const STATUSES = ['Queued', 'In Progress', 'Blocked', 'Completed'];
 export const PRIORITIES = ['High', 'Medium', 'Low'];
 
@@ -26,8 +26,15 @@ export const KPIS = {
 };
 
 const parts = new Intl.DateTimeFormat('sv-SE', { timeZone: TZ, dateStyle: 'short', timeStyle: 'medium' });
-export const iso = (d = new Date()) => parts.format(d).replace(' ', 'T') + '+05:00';
-export const dayOf = (v) => (v ? String(v).slice(0, 10) : '');
+// The offset is +02:00 in winter and +03:00 in summer, so it is worked out for each moment.
+export const iso = (d = new Date()) => {
+  const local = parts.format(d).replace(' ', 'T'); const h = Math.round((Date.parse(local + 'Z') - Math.floor(d / 1000) * 1000) / 3600000);
+  return `${local}+${String(h).padStart(2, '0')}:00`;
+};
+/** The Riga day of a saved time. Older rows were saved with another offset. */
+export const dayOf = (v) => { const s = String(v || ''); const d = new Date(s); return s.length > 10 && !Number.isNaN(+d) ? iso(d).slice(0, 10) : s.slice(0, 10); };
+/** Sorts saved times, newest first, also when their offsets differ. */
+export const newest = (a, b) => (Date.parse(b) || 0) - (Date.parse(a) || 0);
 export const today = (now = new Date()) => iso(now).slice(0, 10);
 export const addDays = (day, n) => { const d = new Date(day + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 export const weekStart = (day) => addDays(day, -((new Date(day + 'T00:00:00Z').getUTCDay() + 6) % 7)); // Monday
@@ -50,7 +57,7 @@ export const formatKpis = (o) => Object.entries(o || {}).filter(([, v]) => v !==
 
 export function kpiTotals(tasks) {
   const out = {};
-  for (const t of [...tasks].sort((a, b) => a.completedAt.localeCompare(b.completedAt))) {
+  for (const t of [...tasks].sort((a, b) => newest(b.completedAt, a.completedAt))) {
     const k = parseKpis(t.kpis);
     for (const [key, [, mode]] of Object.entries(KPIS)) if (k[key] !== undefined) out[key] = mode === 'sum' ? (out[key] || 0) + Number(k[key]) : Number(k[key]);
   }
@@ -83,7 +90,7 @@ export function employeeReport(tasks, id, period = 'today', now = new Date()) {
   return { id, name: nameOf(id), completed: done.length, pending: mine.filter(isOpen).length, blocked: mine.filter((t) => t.status === 'Blocked').length,
     averageSeconds: averageSeconds(done), kpis: kpiTotals(done), current, active: Boolean(current),
     next: mine.find((t) => t.status === 'Queued') || null, outputsToday: completedIn(mine, range('today', now)).length,
-    last: completedIn(mine, range('all')).sort((a, b) => b.completedAt.localeCompare(a.completedAt))[0] || null };
+    last: completedIn(mine, range('all')).sort((a, b) => newest(a.completedAt, b.completedAt))[0] || null };
 }
 
 export function dailyCompleted(tasks, days = 14, now = new Date()) {

@@ -1,7 +1,7 @@
 # Onboarding Tracks
 
 **Employee id:** onboarding-coordinator
-**Agency:** HR Agency (Asia/Karachi)
+**Agency:** HR Agency (Europe/Riga)
 
 ## Mission
 Give every accepted hire a dated 30/60/90-day onboarding checklist.

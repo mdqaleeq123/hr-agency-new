@@ -26,7 +26,7 @@ Do the steps in order. Never put a password or secret in the code, in chat or in
 2. Redeploy, open the site and sign in. Assign one task and check its row in the Sheet.
 
 ## 3. Daily run
-Nothing to set up. Vercel starts it every weekday between 17:00 and 18:00 Karachi time, with the settings from step 2. The Sheet gets a row for each of the 8 employees and the email arrives. If it does not run, the Sheet still sends a report at about 18:30.
+Nothing to set up. Vercel starts it every weekday between 14:00 and 15:00 Riga time (15:00 to 16:00 in summer), with the settings from step 2. The Sheet gets a row for each of the 8 employees and the email arrives. If it does not run, the Sheet still sends a report at about 18:30 Riga time.
 To check it: Vercel > Settings > Cron Jobs, and Logs for `/api/daily`.
 Backup by hand: add `SHEET_WEBHOOK_URL` and `WEBHOOK_SECRET` as GitHub Actions secrets, then Actions > HR Agency daily run > Run workflow.
 

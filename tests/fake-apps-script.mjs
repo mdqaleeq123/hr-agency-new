@@ -26,7 +26,7 @@ export function fakeAppsScript({ oldRows } = {}) {
     SpreadsheetApp: { getActiveSpreadsheet: () => ss, flush() {}, newConditionalFormatRule: () => chain('build') },
     PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => props[k] ?? null, setProperty: (k, v) => { props[k] = v; } }) },
     ScriptApp: { getProjectTriggers: () => triggers, deleteTrigger() {}, newTrigger: () => chain('create') }, LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) },
-    Utilities: { getUuid: () => 'uuid', formatDate: (d, tz, f) => { const s = new Intl.DateTimeFormat('sv-SE', { timeZone: tz, dateStyle: 'short', timeStyle: 'medium' }).format(d); return f === 'yyyy-MM-dd' ? s.slice(0, 10) : s.replace(' ', 'T') + '+05:00'; } },
+    Utilities: { getUuid: () => 'uuid', formatDate: (d, tz, f) => { const s = new Intl.DateTimeFormat('sv-SE', { timeZone: tz, dateStyle: 'short', timeStyle: 'medium' }).format(d); return f === 'yyyy-MM-dd' ? s.slice(0, 10) : s.replace(' ', 'T') + new Intl.DateTimeFormat('en-US', { timeZone: tz, timeZoneName: 'longOffset' }).formatToParts(d).find((p) => p.type === 'timeZoneName').value.replace('GMT', ''); } },
     Session: { getEffectiveUser: () => ({ getEmail: () => 'owner@example.test' }) }, MailApp: { sendEmail: (m) => emails.push(m) }, Logger: { log() {} },
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: (t) => ({ setMimeType: () => t }) } });
   vm.runInContext(fs.readFileSync(new URL('../apps-script/Code.gs', import.meta.url), 'utf8'), ctx);
