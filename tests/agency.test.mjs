@@ -8,6 +8,16 @@ import { fakeAppsScript, serveFake } from './fake-apps-script.mjs';
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'hr-'));
 fs.cpSync('data', path.join(tmp, 'data'), { recursive: true });
 const fake = fakeAppsScript({ oldRows: [['2026-11-04T18:20:24+05:00', 'resume-parser', 'Parsed 4 resumes', 'ok'], ['2026-11-04T18:21:00+05:00', 'hr-analyst', 'Run crashed', 'failed']] });
+// Job sites are replaced by fixed answers; the local fake sheet still uses the real fetch.
+const realFetch = globalThis.fetch; let down = false;
+const SITES = {
+  'data.gov.lv': { result: { records: [
+    { Vakances_nosaukums: 'PERSONĀLA SPECIĀLISTS', Vieta: 'Brīvības iela 1, Rīga', Alga_no: 1500, Alga_lidz: 1900, Aktualizacijas_datums: '2026-12-20T00:00:00', Pieteiksanas_termins: '2999-01-01T00:00:00', Vakances_paplasinats_apraksts: 'https://cvvp.nva.gov.lv/#/pub/vakances/1' },
+    { Vakances_nosaukums: 'PERSONĀLA VADĪTĀJS', Vieta: 'Rīga', Aktualizacijas_datums: '2020-01-01T00:00:00', Pieteiksanas_termins: '2020-02-01T00:00:00', Vakances_paplasinats_apraksts: 'https://cvvp.nva.gov.lv/#/pub/vakances/2' }] } },
+  'www.arbeitnow.com': { data: [{ title: 'Recruiter | Tech', company_name: 'Firma', location: 'Berlin', remote: false, created_at: 1797928250, url: 'https://www.arbeitnow.com/jobs/1' }, { title: 'Welder', company_name: 'X', location: 'Bonn', remote: false, created_at: 1797928250, url: 'https://www.arbeitnow.com/jobs/2' }] },
+  'himalayas.app': { jobs: [{ title: 'Senior Recruiter', companyName: 'Far', locationRestrictions: ['Latvia', 'Estonia'], pubDate: 1797928250, guid: 'https://himalayas.app/j/1' }, { title: 'Recruiter two', companyName: 'Bad', pubDate: 1797928250, guid: 'javascript:alert(1)' }] },
+};
+globalThis.fetch = async (url, o) => { const { hostname } = new URL(url); if (hostname === '127.0.0.1') return realFetch(url, o); if (down || !SITES[hostname]) return new Response('', { status: 503 }); return Response.json(SITES[hostname]); };
 let server, api, metrics, cookie;
 const H = { 'content-type': 'application/json' };
 const call = async (name, body, { c = cookie, query = '' } = {}) => {
@@ -121,6 +131,19 @@ test('the Boss adds a candidate and a role, and the employees use them', async (
   assert.equal(after.candidates.length, 3); assert.deepEqual(after.roles.map((r) => r.id), ['REQ-101', 'REQ-102']);
   await call('hiring', { action: 'remove', id: 'REQ-101' });
   assert.equal((await call('hiring', { action: 'remove', id: 'REQ-102' })).status, 400);
+});
+test('live job search: page, chat, filters and sources that are down', async () => {
+  const t = await settle((await call('tasks', { agent: 'talent-sourcer', title: 'Find recruiter jobs in Latvia, Europe, remote', priority: 'Medium', deadline: metrics.today() })).task.id);
+  assert.equal(t.status, 'Completed'); assert.match(t.result, /Found 3 live "recruiter" jobs in .*\(1 Latvia, 1 Europe, 1 Remote\)\. Not reached: Jobicy/);
+  const { jobs } = await call('state');
+  assert.deepEqual(jobs.rows.map((r) => [r.title, r.area, r.salary, r.url]), [['Personāla speciālists', 'Latvia', '€1500-1900/month', 'https://cvvp.nva.gov.lv/#/pub/vakances/1'], ['Recruiter Tech', 'Europe', '', 'https://www.arbeitnow.com/jobs/1'], ['Senior Recruiter', 'Remote', '', 'https://himalayas.app/j/1']]);
+  const said = await ask('Can you find HR jobs in Latvia?');
+  assert.match(said.reply, /Personāla speciālists, Public sector/); assert.doesNotMatch(said.reply, /Arbeitnow|himalayas/); assert.equal(said.created[0].status, 'Completed');
+  const viaPm = await settle((await call('tasks', { agent: 'hr-chief-of-staff', title: 'Find welder jobs in Europe', priority: 'Low', deadline: metrics.today() })).task.id);
+  assert.match(viaPm.result, /Delegated to Talent Sourcer/);
+  assert.equal((await settle((await call('tasks', { agent: 'talent-sourcer', title: 'Find astronaut jobs in Latvia', priority: 'Low', deadline: metrics.today() })).task.id)).status, 'Blocked');
+  down = true; assert.match((await ask('Find nurse jobs')).reply, /Not reached: /); down = false;
+  assert.match((await settle((await call('tasks', { agent: 'talent-sourcer', title: 'Make a sourcing plan for the open roles', priority: 'Low', deadline: metrics.today() })).task.id)).result, /sourcing plan/);
 });
 test('a post counts as published only after the Boss adds its link', async () => {
   const t = (await call('state')).tasks.find((x) => x.kpis.startsWith('posts=3'));

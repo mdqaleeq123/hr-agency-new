@@ -8,7 +8,7 @@ const badge = (s) => `<span class="badge ${BADGE[s]}">${esc(s)}</span>`;
 const PERIOD = { today: 'today', week: 'this week', all: 'all time' };
 const PM = 'hr-chief-of-staff';
 
-const EMPTY = { tasks: [], chat: [], pipeline: { rows: [] }, hiring: { candidates: [], roles: [] } };
+const EMPTY = { tasks: [], chat: [], pipeline: { rows: [] }, jobs: { rows: [] }, hiring: { candidates: [], roles: [] } };
 let state = structuredClone(EMPTY);
 let period = 'today', channel = PM, pending = null, timer, openTask = null;
 
@@ -49,13 +49,13 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && !$
 let toastTimer;
 function toast(text) { $('toast').textContent = text; clearTimeout(toastTimer); toastTimer = setTimeout(() => ($('toast').textContent = ''), 6000); }
 
-const PAGES = ['team', 'tasks', 'hiring', 'reports', 'chat'];
+const PAGES = ['team', 'tasks', 'hiring', 'jobs', 'reports', 'chat'];
 const page = () => (PAGES.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'team');
 function render() {
   const p = page();
   document.querySelectorAll('nav a').forEach((a) => (a.hash === '#' + p ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
   for (const x of PAGES) $('page-' + x).hidden = x !== p;
-  ({ team, tasks, hiring, reports, chat })[p]();
+  ({ team, tasks, hiring, jobs, reports, chat })[p]();
 }
 window.onhashchange = render;
 const tally = (rows) => rows.map(([v, k]) => `<div><b>${esc(v)}</b><span>${esc(k)}</span></div>`).join('');
@@ -77,11 +77,18 @@ function team() {
     const now = r.current ? `Working on: ${r.current.title}` : r.next ? `Next: ${r.next.title}` : r.last ? `Last: ${r.last.title}` : 'No tasks yet';
     return `<article class="panel card ${e.id === PM ? 'pm' : ''}"><div class="row"><h3>${esc(e.name)}</h3><span class="badge ${r.active ? 'run' : ''}">${r.active ? 'Active' : 'Idle'}</span></div>
       <p class="muted">${esc(e.role)}</p><p>${esc(now)}</p>
-      <div class="foot"><span>${r.outputsToday} done today${r.blocked ? `, <span class="late">${r.blocked} blocked</span>` : ''}</span><button data-chat="${e.id}">Chat</button></div></article>`;
+      <div class="foot"><span>${r.outputsToday} done today${r.blocked ? `, <span class="late">${r.blocked} blocked</span>` : ''}</span><span class="actions"><button data-chat="${e.id}">Chat</button><button data-run="${e.id}" title="${esc(TASK_IDEAS[e.id][0])}" ${r.active || r.next ? 'disabled' : ''}>${r.active || r.next ? 'Working' : 'Run'}</button></span></div></article>`;
   }).join('');
 }
 for (const x of ['attention', 'activity']) $(x).onclick = (e) => { const id = e.target.closest('.item')?.dataset.id; if (id) detail(id); };
-$('cards').onclick = (e) => { const id = e.target.dataset.chat; if (id) { channel = id; location.hash = 'chat'; } };
+$('cards').onclick = async (e) => {
+  const run = e.target.dataset.run;
+  if (run) {
+    e.target.disabled = true;
+    try { const { task } = await api('tasks', { agent: run, title: TASK_IDEAS[run][0], description: '', priority: 'Medium', deadline: today() }); state.tasks.push(task); toast(`${nameOf(run)} started: ${task.title}`); if (run === 'talent-sourcer') location.hash = 'jobs'; await refresh(); } catch (err) { toast(err.message); e.target.disabled = false; }
+    return;
+  }
+  const id = e.target.dataset.chat; if (id) { channel = id; location.hash = 'chat'; } };
 
 const option = (v, label = v) => `<option value="${esc(v)}">${esc(label)}</option>`;
 $('taskAgent').innerHTML = EMPLOYEES.map((e) => option(e.id, e.name)).join('');
@@ -91,7 +98,7 @@ $('fPriority').innerHTML = option('', 'All') + PRIORITIES.map((s) => option(s)).
 const resetDeadline = () => { const d = $('taskForm').deadline; d.min = today(); d.value = addDays(today(), 1); };
 resetDeadline();
 const TASK_IDEAS = {
-  'hr-chief-of-staff': ['Prepare a status report', 'Prepare an onboarding plan for the new hire'], 'talent-sourcer': ['Make a sourcing plan for the open roles'], 'resume-parser': ['Parse all resumes'],
+  'hr-chief-of-staff': ['Prepare a status report', 'Prepare an onboarding plan for the new hire'], 'talent-sourcer': ['Find recruiter jobs in Latvia, Europe and remote', 'Make a sourcing plan for the open roles'], 'resume-parser': ['Parse all resumes'],
   'jd-outreach-writer': ['Write 3 LinkedIn posts about our new service', 'Write the job descriptions', 'Draft outreach to good candidates'], 'pipeline-manager': ['Score all candidates'],
   'onboarding-coordinator': ['Make a 30/60/90 day onboarding plan'], 'hr-analyst': ['Report the hiring numbers and bottlenecks'], 'compliance-auditor': ['Check candidate data and job ads for problems'],
 };
@@ -167,6 +174,26 @@ document.querySelectorAll('[data-hiring]').forEach((f) => (f.onsubmit = async (e
   try { const { task } = await api('hiring', { action: f.dataset.hiring, ...Object.fromEntries(new FormData(f)) }); f.reset(); f.closest('dialog').close(); state.tasks.push(task); toast(`Added. The ${nameOf(task.agent)} is working on it.`); await refresh(); } catch (err) { f.querySelector('.error').textContent = err.message; } finally { b.disabled = false; }
 }));
 
+// ---------- Jobs ----------
+function jobs() {
+  const j = state.jobs; const busy = state.tasks.find((t) => t.agent === 'talent-sourcer' && isOpen(t) && /jobs/i.test(t.title));
+  $('jobNote').textContent = busy ? `The Talent Sourcer is researching now: ${busy.title}. This takes a few seconds.` : j.taskId ? `${j.result} Searched ${when(j.updated)}, ${j.taskId}.` : '';
+  fill($('jArea'), 'All places', ['Latvia', 'Europe', 'Remote'].map((a) => [a, `${a} (${j.rows.filter((r) => r.area === a).length})`]));
+  const shown = j.rows.filter((r) => !$('jArea').value || r.area === $('jArea').value);
+  $('jobList').innerHTML = shown.length ? `<table><thead><tr><th>Job</th><th>Company</th><th>Place</th><th>Salary</th><th>Posted</th><th>Source</th></tr></thead><tbody>${shown.map((r) => `<tr><td>${/^https:/.test(r.url) ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title)}</a>` : esc(r.title)}</td><td>${esc(r.company)}</td><td>${esc(r.place)}</td><td>${esc(r.salary || '-')}</td><td class="nowrap">${esc(r.posted)}</td><td>${esc(r.source)}</td></tr>`).join('')}</tbody></table>` : `<p class="empty">${j.taskId ? 'No jobs here. Choose another place.' : 'No search yet. Type a job and press Run agent. Leave it empty to see the newest jobs.'}</p>`;
+}
+$('jArea').onchange = jobs;
+$('jobForm').onsubmit = async (e) => {
+  e.preventDefault(); const f = e.target; const b = f.querySelector('button'); $('jobError').textContent = '';
+  const areas = new FormData(f).getAll('area'); if (!areas.length) { $('jobError').textContent = 'Choose at least one place'; return; }
+  b.disabled = true;
+  try {
+    const { task } = await api('tasks', { agent: 'talent-sourcer', title: `Find ${f.keyword.value.trim()} jobs in ${areas.join(', ')}`.replace(/\s+/g, ' '), description: '', priority: 'Medium', deadline: today() });
+    state.tasks.push(task); jobs();
+    for (let i = 0; i < 15; i++) { await new Promise((r) => setTimeout(r, 2000)); await refresh(); const t = state.tasks.find((x) => x.id === task.id); if (t && !isOpen(t)) { if (t.status === 'Blocked') $('jobError').textContent = t.blockedReason; break; } }
+  } catch (err) { $('jobError').textContent = err.message; } finally { b.disabled = false; }
+};
+
 const kpiText = (k) => Object.entries(k).map(([key, v]) => `${KPIS[key][0]}: ${v}`).join(', ') || '-';
 const reportRows = () => EMPLOYEES.map((e) => employeeReport(state.tasks, e.id, period));
 function reports() {
@@ -199,15 +226,15 @@ $('csv').onclick = () => {
 };
 $('email').onclick = async (e) => { const b = e.target; b.disabled = true; try { await api('report', {}); b.textContent = 'Email sent'; } catch (err) { alert(err.message); } finally { b.disabled = false; setTimeout(() => (b.textContent = 'Email report'), 4000); } };
 
-const IDEAS = { pm: ['How many tasks are currently running?', 'What is the status of the sales team? How many leads were generated today? Give me the details.', 'How many posts were published today, and on which platforms?', 'Which tasks are blocked, and why?', 'Which employee completed the most tasks this week?', 'Assign a new task to the Content Writer: write 3 LinkedIn posts about our new service, due tomorrow.'], other: ['What are you working on?', 'What did you complete this week?', 'Are any of your tasks blocked?'] };
+const IDEAS = { sourcer: ['Find recruiter jobs in Latvia, Europe and remote', 'Find nurse jobs in Latvia', 'What did you complete this week?'], pm: ['How many tasks are currently running?', 'What is the status of the sales team? How many leads were generated today? Give me the details.', 'How many posts were published today, and on which platforms?', 'Which tasks are blocked, and why?', 'Which employee completed the most tasks this week?', 'Assign a new task to the Content Writer: write 3 LinkedIn posts about our new service, due tomorrow.', 'Find HR jobs in Latvia, Europe and remote'], other: ['What are you working on?', 'What did you complete this week?', 'Are any of your tasks blocked?'] };
 let drawn = '';
 function chat() {
   $('chatMode').textContent = state.ai ? 'Answers by Claude, from the live ledger' : 'Answers from the live ledger';
   $('channels').innerHTML = EMPLOYEES.map((e) => `<button data-ch="${e.id}" aria-pressed="${e.id === channel}">${esc(e.name)}</button>`).join('');
-  $('ideas').innerHTML = (channel === PM ? IDEAS.pm : IDEAS.other).map((q) => `<button type="button">${esc(q)}</button>`).join('');
+  $('ideas').innerHTML = (channel === PM ? IDEAS.pm : channel === 'talent-sourcer' ? IDEAS.sourcer : IDEAS.other).map((q) => `<button type="button">${esc(q)}</button>`).join('');
   $('chatForm').message.placeholder = `Message the ${nameOf(channel)}`;
   const list = state.chat.filter((m) => m.channel === channel);
-  const html = list.map((m) => `<div class="msg ${m.sender === 'Boss' ? 'boss' : ''}">${esc(m.message)}<small>${when(m.timestamp)}</small></div>`).join('') + (pending?.channel === channel ? `<div class="msg boss">${esc(pending.message)}</div><div class="msg">Checking the ledger</div>` : '') || `<p class="muted">No messages yet. Pick a question below or write your own.</p>`;
+  const html = list.map((m) => `<div class="msg ${m.sender === 'Boss' ? 'boss' : ''}">${linked(m.message)}<small>${when(m.timestamp)}</small></div>`).join('') + (pending?.channel === channel ? `<div class="msg boss">${esc(pending.message)}</div><div class="msg">Checking the ledger</div>` : '') || `<p class="muted">No messages yet. Pick a question below or write your own.</p>`;
   if (html !== drawn) { $('messages').innerHTML = drawn = html; $('messages').scrollTop = 1e9; }
 }
 $('channels').onclick = (e) => { if (e.target.dataset.ch) { channel = e.target.dataset.ch; chat(); } };

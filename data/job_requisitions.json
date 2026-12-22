@@ -2,7 +2,7 @@
   {
     "id": "REQ-101",
     "title": "Backend Engineer",
-    "location": "Islamabad (hybrid)",
+    "location": "Riga, Latvia (hybrid)",
     "min_years": 3,
     "required_skills": ["python", "sql", "aws", "docker"],
     "nice_to_have": ["django", "postgresql", "kubernetes"],
@@ -11,7 +11,7 @@
   {
     "id": "REQ-102",
     "title": "HR Data Analyst",
-    "location": "Remote (Pakistan)",
+    "location": "Remote (Europe)",
     "min_years": 2,
     "required_skills": ["python", "sql", "power bi"],
     "nice_to_have": ["pandas", "tableau", "statistics"],

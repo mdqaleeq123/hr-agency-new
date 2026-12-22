@@ -30,6 +30,11 @@ Do the steps in order. Never put a password or secret in the code, in chat or in
 2. Actions > HR Agency daily run > Run workflow, with "force" ticked. The Sheet gets 8 new rows and the email arrives.
 3. After that it runs by itself every weekday at about 17:17 Karachi time. If it does not run, the Sheet still sends a report at about 18:30.
 
+## Job search
+
+Open **Jobs**, type a job, choose the places and press **Run agent**. The Talent Sourcer searches four free public sources and lists the jobs with links. No key is needed. The daily run repeats the last search.
+Latvia shows public sector jobs only, with Latvian titles. Common English words such as nurse, teacher or accountant are translated for the search.
+
 ## If something fails
 - "unauthorized": the two copies of `WEBHOOK_SECRET` differ.
 - "run setup() in Apps Script first": do step 1.3.

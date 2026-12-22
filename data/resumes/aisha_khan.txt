@@ -1,6 +1,6 @@
 Aisha Khan
 Email: aisha.khan@example.com | Phone: +92 300 1234567
-Location: Islamabad, Pakistan
+Location: Riga, Latvia
 
 SUMMARY
 Backend engineer with 5 years of experience building APIs and data pipelines.

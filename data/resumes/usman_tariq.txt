@@ -1,7 +1,7 @@
 Usman Tariq
 Email: usman.tariq@example
 Phone: 03005551234
-Location: Rawalpindi
+Location: Tallinn, Estonia
 
 EXPERIENCE
 DevOps Engineer, CloudSys (2021 - Present)

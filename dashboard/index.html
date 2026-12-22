@@ -26,7 +26,7 @@
   <header class="top">
     <strong class="brand">HR Agency</strong>
     <nav aria-label="Pages">
-      <a href="#team">Overview</a><a href="#tasks">Tasks</a><a href="#hiring">Hiring</a><a href="#reports">Reports</a><a href="#chat">Chat</a>
+      <a href="#team">Overview</a><a href="#tasks">Tasks</a><a href="#hiring">Hiring</a><a href="#jobs">Jobs</a><a href="#reports">Reports</a><a href="#chat">Chat</a>
     </nav>
     <span class="live" id="live" role="status"></span>
     <button id="logout">Sign out</button>
@@ -75,6 +75,19 @@
       <div class="filters" role="group" aria-label="Filter candidates"><label>Role<select id="hRole"></select></label><label>Stage<select id="hStage"></select></label></div>
       <div class="tablebox" id="people"></div>
       <p class="muted small note">Only initials are saved, because the Google Sheet can be opened by link. Emails and phone numbers are not stored.</p>
+    </section>
+
+    <section id="page-jobs" hidden>
+      <div class="head"><h1>Jobs</h1><span class="muted">The Talent Sourcer searches real job sites for you</span></div>
+      <form id="jobForm" class="panel jobform">
+        <label>Job or skill<input name="keyword" maxlength="60" placeholder="recruiter, nurse, python" autocomplete="off"></label>
+        <fieldset><legend>Where</legend><label><input type="checkbox" name="area" value="Latvia" checked>Latvia</label><label><input type="checkbox" name="area" value="Europe" checked>Europe</label><label><input type="checkbox" name="area" value="remote" checked>Remote</label></fieldset>
+        <button class="primary">Run agent</button><p class="error" id="jobError" role="alert"></p>
+      </form>
+      <p id="jobNote"></p>
+      <div class="filters"><label>Show<select id="jArea"></select></label></div>
+      <div class="tablebox" id="jobList"></div>
+      <p class="muted small note">Real jobs from <a href="https://data.gov.lv/dati/lv/dataset/vakances" target="_blank" rel="noopener">NVA open data</a> (Latvian public sector, titles in Latvian), <a href="https://www.arbeitnow.com" target="_blank" rel="noopener">Arbeitnow</a> (European offices, mostly Germany), <a href="https://himalayas.app" target="_blank" rel="noopener">Himalayas</a> and <a href="https://jobicy.com" target="_blank" rel="noopener">Jobicy</a> (remote). The daily run repeats your last search.</p>
     </section>
 
     <section id="page-reports" hidden>

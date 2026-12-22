@@ -44,6 +44,12 @@ export const reqs = () => rolesFrom(added());
 const candidates = () => readJson(path.join(OUT, 'candidates.json'));
 
 // ---------- 2. Talent Sourcer (Lead Researcher) ----------
+/** Where to look, by the place of the role. */
+function channels(place) {
+  const local = [[/latvia|riga|rīga/i, ['CV.lv', 'CVMarket.lv', 'NVA vacancy portal']], [/lithuania|vilnius|kaunas/i, ['CVbankas.lt', 'CV.lt']], [/estonia|tallinn|tartu/i, ['CV.ee', 'CVKeskus.ee']],
+    [/germany|berlin|munich|hamburg/i, ['StepStone.de', 'Arbeitnow']], [/pakistan|lahore|karachi|islamabad/i, ['Rozee.pk']], [/remote/i, ['Himalayas', 'Jobicy']]].filter(([re]) => re.test(place)).flatMap(([, sites]) => sites);
+  return ['LinkedIn search (manual review)', ...(local.length ? local : ['the main local job site']), ...(/pakistan|lahore|karachi|islamabad/i.test(place) ? [] : ['EURES']), 'university alumni groups'];
+}
 export function talentSourcer() {
   let md = '# Sourcing plan\n\n';
   for (const r of reqs()) {
@@ -51,7 +57,7 @@ export function talentSourcer() {
     const nice = r.nice_to_have.length ? ` AND (${r.nice_to_have.map((s) => `"${s}"`).join(' OR ')})` : '';
     md += `## ${r.id} - ${r.title} (${r.location}, ${r.openings} opening${r.openings > 1 ? 's' : ''})\n`;
     md += `- Boolean string: \`("${r.title}" OR "${r.title.replace('Engineer', 'Developer')}") AND (${must})${nice}\`\n`;
-    md += `- Channels: LinkedIn search (manual review), Rozee.pk, GitHub topic search, university alumni groups\n`;
+    md += `- Channels: ${channels(r.location).join(', ')}\n`;
     md += `- Target experience: ${r.min_years}+ years. Outreach cap: 25 prospects/week, all drafts held for human approval\n\n`;
   }
   writeOut('sourcing_plan.md', md);

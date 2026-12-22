@@ -4,10 +4,10 @@
 **Agency:** HR Agency (Asia/Karachi)
 
 ## Mission
-Turn each open requisition into a concrete sourcing plan: boolean searches, channels and weekly outreach caps.
+Turn each open requisition into a concrete sourcing plan: boolean searches, channels and weekly outreach caps. When the Boss asks, search live public job sources for Latvia, Europe and remote work and return a list with links.
 
 ## Reads
-data/job_requisitions.json
+data/job_requisitions.json, and public job data without login: NVA open data (data.gov.lv), Arbeitnow, Himalayas, Jobicy
 
 ## Writes
 data/out/sourcing_plan.md

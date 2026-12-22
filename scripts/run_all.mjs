@@ -14,6 +14,7 @@ import { runRoutine } from '../lib/employees.mjs';
 import { workQueue } from '../lib/engine.mjs';
 import { getStore } from '../lib/store.mjs';
 import { loadHiring } from '../lib/hiring.mjs';
+import { wantsJobs } from '../lib/jobs.mjs';
 import { iso, today } from '../dashboard/metrics.js';
 
 const ORDER = ['resume-parser', 'talent-sourcer', 'jd-outreach-writer', 'pipeline-manager', 'onboarding-coordinator', 'hr-analyst', 'compliance-auditor'];
@@ -51,6 +52,9 @@ if (only) process.exit(failed ? 1 : 0);
 const startedAt = iso();
 const store = getStore();
 try {
+  // Repeat the Boss's last job search every day, so new jobs are in the daily email.
+  const last = (await store.state()).tasks.filter((t) => t.agent === 'talent-sourcer' && t.status === 'Completed' && wantsJobs(t.title)).at(-1);
+  if (last) await store.create({ agent: 'talent-sourcer', title: last.title, description: 'Daily repeat of the last job search', priority: 'Medium', deadline: today(), assignedBy: 'Schedule' });
   const picked = await workQueue(store);
   if (picked.length) console.log(`Worked on ${picked.length} waiting dashboard task(s): ${picked.map((t) => `${t.id} ${t.status}`).join(', ')}`);
   const reported = new Set(readToday().filter((r) => ['ok', 'partial'].includes(r.status)).map((r) => r.agent));

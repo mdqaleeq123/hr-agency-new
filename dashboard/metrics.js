@@ -21,7 +21,7 @@ export const findEmployee = (text) => EMPLOYEES.find((e) => e.alias.test(text)) 
 export const KPIS = {
   posts: ['Post drafts written', 'sum'], outreach: ['Outreach drafts held', 'latest'], jds: ['Job descriptions', 'latest'],
   resumes: ['Resumes parsed', 'latest'], candidates: ['Candidates scored', 'latest'], shortlisted: ['Shortlisted', 'latest'],
-  plans: ['Roles with a sourcing plan', 'latest'], onboarding: ['Onboarding plans', 'latest'], flags: ['Bottlenecks flagged', 'latest'],
+  jobs: ['Live jobs found', 'latest'], plans: ['Roles with a sourcing plan', 'latest'], onboarding: ['Onboarding plans', 'latest'], flags: ['Bottlenecks flagged', 'latest'],
   issues: ['Data issues found', 'latest'], delegated: ['Tasks delegated', 'sum'],
 };
 
