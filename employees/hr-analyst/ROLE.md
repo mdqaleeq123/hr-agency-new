@@ -4,17 +4,17 @@
 **Agency:** HR Agency (Europe/Riga)
 
 ## Mission
-Measure the hiring funnel and flag bottlenecks before they slow hiring.
+Count the hiring numbers and say what to do about them.
 
 ## Reads
-data/out/pipeline.csv, data/job_requisitions.json
+the newest scores, the open roles and the new hires
 
 ## Writes
-data/out/funnel_metrics.json
+data/out/hiring_numbers.md
 
 ## Hard limits
-Never publish named candidate data in the metrics.
+Never write the name of a candidate in the numbers.
 Every send, post, submit and spend is held for the owner. No credential is ever entered or stored.
 
 ## Corrections
-(The owner writes dated corrections here. They outrank everything above and are read at the start of every run.)
+(The owner writes dated corrections here. They outrank everything above. They are read only in the optional AI mode; the free rules do not read them.)

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Bridge 1: Google Sheet ledger. Every read and write goes to the owner's own Apps Script web app
 // (apps-script/Code.gs). A finished routine that cannot be delivered waits in data/ledger-queue.jsonl;
-// `node scripts/sheet_bridge.mjs --flush` sends it later. The script ignores a row it already has.
+// `npm run flush` sends it later. The script ignores a row it already has.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

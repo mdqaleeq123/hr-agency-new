@@ -1,22 +1,30 @@
-# Backend Engineer
+## Backend Engineer
 
-**Location:** Islamabad (hybrid)  
-**Openings:** 2
+Company: [company name, registration number]
+Place: Riga, Latvia (hybrid)
+Openings: 2
+Pay: [gross pay per month, from and to]
+Hours: [full-time or part-time]
 
-## About the role
-You will join our team as a Backend Engineer and work on problems that matter to our customers.
+### The work
+[The main task, in one sentence.] You will work with Python, SQL, AWS and Docker.
 
-## What you bring
-- Hands-on experience with python
-- Hands-on experience with sql
-- Hands-on experience with aws
-- Hands-on experience with docker
-- 3+ years of relevant experience
+### What you need
+- Python
+- SQL
+- AWS
+- Docker
+- 3 years or more of similar work
 
-## Nice to have
-- django
-- postgresql
-- kubernetes
+### Good to have, not required
+- Django
+- PostgreSQL
+- Kubernetes
 
-## Equal opportunity
-We welcome applicants of every background and evaluate all candidates on skills and experience.
+If you have most of the needed skills, please apply.
+
+### How to apply
+Send your CV to [email or link] by [last day]. Please leave out your photo, age and family status.
+
+### How we choose
+We compare every CV with the same list of skills. A person reads the result and decides. How we use and keep your data: [link to the privacy notice].

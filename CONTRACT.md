@@ -13,13 +13,13 @@
 | 8 | compliance-auditor | Technical Auditor / Data Quality | data-and-bias-audit |
 
 ## Who writes what
-- The Google Sheet is the database. Tabs: `Ledger` (one row per task), `Outputs` (full work), `Chat` (history), `Hiring` (candidates and roles added by the Boss).
+- The Google Sheet is the database. Tabs: `Ledger` (one row per task), `Outputs` (full work), `Chat` (history), `Hiring` (candidates, open roles and new hires added by the Boss).
 - Ledger columns: Task ID | Timestamp | Assigned By | Agent Name | Task Description | Priority | Status | Output / Result Link | Completion Time, then Task Title | Deadline | Started At | Blocked Reason | KPIs.
 - Only `apps-script/Code.gs` writes to the Sheet. The daily run and the dashboard call it with a secret.
-- Every number shown anywhere comes from `dashboard/metrics.js`.
+- Every number on the website, in the reports and in the chat comes from `dashboard/metrics.js`. The email counts the same rows with the same rules in `apps-script/Code.gs`, and a test compares the two.
 
 ## Statuses
-Queued -> In Progress -> Completed, or Blocked with a reason. The Boss can send a blocked task back to Queued.
+Queued -> In Progress -> Completed, or Blocked with a reason. The Boss can send a blocked task back to Queued with a note. A task that was interrupted can be started again.
 
 ## Guardrails
 1. Outbound actions (send, post, submit, publish, spend) are held for the owner.

@@ -11,8 +11,8 @@ import { iso, today } from '../dashboard/metrics.js';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const LOG = process.env.RUNLOG || path.join(ROOT, 'runlog.jsonl');
 const STATUSES = new Set(['ok', 'partial', 'failed']);
-export const TITLES = { 'hr-chief-of-staff': 'Daily audit and report', 'talent-sourcer': 'Daily sourcing plan', 'resume-parser': 'Daily resume intake', 'jd-outreach-writer': 'Daily job descriptions and outreach drafts',
-  'pipeline-manager': 'Daily pipeline update', 'onboarding-coordinator': 'Daily onboarding plans', 'hr-analyst': 'Daily hiring metrics', 'compliance-auditor': 'Daily data and bias audit' };
+export const TITLES = { 'hr-chief-of-staff': 'Daily audit and report', 'talent-sourcer': 'Daily sourcing plan', 'resume-parser': 'Daily resume check', 'jd-outreach-writer': 'Daily job ads and messages',
+  'pipeline-manager': 'Daily candidate scores', 'onboarding-coordinator': 'Daily onboarding plans', 'hr-analyst': 'Daily hiring numbers', 'compliance-auditor': 'Daily data and wording check' };
 
 // Refuse records that carry secrets or candidate contact details.
 const PII = [/[\w.+-]+@[\w-]+\.[\w.]+/, /\+?\d[\d\s().-]{8,}\d/, /https?:\/\//i, /(api[_-]?key|password|token)\s*[:=]/i];
@@ -34,7 +34,12 @@ export async function logRun({ agent, summary, status, kpis = '', output = '', s
   return { sheet: { where: 'Google Sheet', ...(await pushTask(task, output)) } };
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv.includes('--selftest')) {
+const main = process.argv[1] === fileURLToPath(import.meta.url); const arg = (name) => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] || '' : '');
+if (main && arg('--agent')) { // node scripts/runlog.mjs --agent hr-analyst --task "Counted 4 candidates" --status ok
+  if (!TITLES[arg('--agent')] || !arg('--task') || !arg('--status')) { console.error('Use: --agent <employee> --task "<one line>" --status <ok|partial|failed>'); process.exit(1); }
+  try { const { sheet } = await logRun({ agent: arg('--agent'), summary: arg('--task'), status: arg('--status') }); if (!sheet.delivered) { console.error(`Not delivered. The row waits in data/ledger-queue.jsonl: ${sheet.detail || 'the Sheet did not answer'}. Send it later with: npm run flush`); process.exit(1); } console.log(`Logged (${sheet.where}).`); } catch (e) { console.error(e.message); process.exit(1); }
+}
+if (main && process.argv.includes('--selftest')) {
   const refuses = async (r) => { try { await logRun(r); return false; } catch { return true; } };
   const pass = await refuses({ agent: 'x', summary: 'mail bob@example.com', status: 'ok' }) && await refuses({ agent: 'x', summary: 'fine', status: 'nope' });
   console.log(pass ? 'PASS runlog selftest' : 'FAIL runlog selftest');

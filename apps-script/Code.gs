@@ -7,7 +7,7 @@
  *   Ledger   one row per task (the 9 required columns first, then 5 extra ones)
  *   Outputs  the full text each employee produced, by Task ID
  *   Chat     saved chat history
- *   Hiring   candidates and open roles added by the Boss (initials only, no contact details)
+ *   Hiring   candidates, open roles and new hires added by the Boss (initials only, no contact details)
  *
  * Functions
  *   setup()          run ONCE after pasting this file. Creates the tabs, moves rows from the old
@@ -34,8 +34,12 @@ const OUTPUT_HEADERS = ['Task ID', 'Saved At', 'Output'];
 const CHAT_HEADERS = ['Timestamp', 'Channel', 'Sender', 'Message'];
 const HIRING_HEADERS = ['ID', 'Added At', 'Type', 'Status', 'Title', 'Details'];
 
-const AGENTS = ['hr-chief-of-staff', 'talent-sourcer', 'resume-parser', 'jd-outreach-writer',
-  'pipeline-manager', 'onboarding-coordinator', 'hr-analyst', 'compliance-auditor'];
+// The names of the 8 employees, as on the website (dashboard/metrics.js).
+const NAMES = {
+  'hr-chief-of-staff': 'Project Manager', 'talent-sourcer': 'Talent Sourcer', 'resume-parser': 'Resume Parser', 'jd-outreach-writer': 'Content Writer',
+  'pipeline-manager': 'Pipeline Manager', 'onboarding-coordinator': 'Onboarding Coordinator', 'hr-analyst': 'HR Analyst', 'compliance-auditor': 'Compliance Auditor',
+};
+const AGENTS = Object.keys(NAMES);
 const STATUSES = ['Queued', 'In Progress', 'Blocked', 'Completed'];
 const PRIORITIES = ['High', 'Medium', 'Low'];
 const STALE_MINUTES = 10; // an "In Progress" task older than this may be picked up again
@@ -154,7 +158,7 @@ function finish_(b) {
   const done = b.status === 'Completed';
   if (b.output) saveOutput_(b.id, b.output);
   return { task: save_(found, { status: b.status, result: b.result || '', kpis: b.kpis || '', completedAt: done ? iso_(new Date()) : '',
-    blockedReason: done ? '' : (b.blockedReason || 'No reason given') }) };
+    blockedReason: done ? '' : (b.blockedReason || 'The employee stopped without a reason. Press Try again.') }) };
 }
 
 /** The Boss sends a blocked task back to the queue, with an extra note if needed. */
@@ -173,21 +177,23 @@ function publish_(b) {
   return { task: save_(found, { kpis: b.kpis, result: b.result }) };
 }
 
-/** Candidates and open roles the Boss added. */
+/** Candidates, open roles and new hires the Boss added. */
 function hiring_() {
   const sh = tab_(HIRING);
   const last = sh.getLastRow();
   if (last < 2) return [];
   return sh.getRange(2, 1, last - 1, 6).getDisplayValues().map(function (r) {
-    return { id: r[0].trim(), addedAt: r[1], type: r[2], status: r[3], title: r[4].trim(), data: JSON.parse(r[5] || '{}') };
+    const row = { id: r[0].trim(), addedAt: r[1], type: r[2], status: r[3], title: r[4].trim(), data: {} };
+    try { row.data = JSON.parse(r[5] || '{}'); } catch (e) { row.type = 'Broken'; } // a typing mistake in one cell must not stop the site
+    return row;
   });
 }
 
 function add_(b) {
-  const start = { Candidate: ['CAN-', 0], Role: ['REQ-', 200], Hidden: ['HID-', 0] }[b.type];
+  const start = { Candidate: ['CAN-', 0], Role: ['REQ-', 200], Hire: ['HIRE-', 0], Hidden: ['HID-', 0] }[b.type];
   if (!start) throw new Error('unknown type');
-  const n = hiring_().filter(function (r) { return r.type === b.type; }).length + 1;
-  const row = { id: start[0] + ('000' + (start[1] + n)).slice(-3), addedAt: iso_(new Date()), type: b.type, status: 'Active', title: b.title, data: b.data || {} };
+  const last = hiring_().filter(function (r) { return r.id.indexOf(start[0]) === 0; }).reduce(function (n, r) { return Math.max(n, Number(r.id.slice(start[0].length)) || 0); }, start[1]);
+  const row = { id: start[0] + ('000' + (last + 1)).slice(-Math.max(3, String(last + 1).length)), addedAt: iso_(new Date()), type: b.type, status: 'Active', title: b.title, data: b.data || {} };
   const sh = tab_(HIRING);
   sh.getRange(sh.getLastRow() + 1, 1, 1, 6).setNumberFormat('@').setValues([[row.id, row.addedAt, row.type, row.status, row.title, JSON.stringify(row.data)].map(cell_)]);
   return { row: row };
@@ -195,7 +201,8 @@ function add_(b) {
 
 /** Marks a row as removed. The row stays in the sheet. */
 function remove_(b) {
-  const i = hiring_().map(function (r) { return r.id; }).indexOf(b.id);
+  const rows = hiring_(); let i = rows.map(function (r) { return r.id + (r.status === 'Active' ? '' : ' old'); }).indexOf(b.id);
+  if (i < 0) i = rows.map(function (r) { return r.id; }).indexOf(b.id);
   if (i < 0) throw new Error('not found: ' + b.id);
   tab_(HIRING).getRange(i + 2, 4, 1, 1).setValues([['Removed']]);
   return {};
@@ -236,67 +243,163 @@ function brief_() { return emailBrief_(); }
 
 // ---------- Daily email ----------
 
-/** Time trigger: a safety net for days when the daily run did not send the report itself. */
+// The same words and rules as KPIS in dashboard/metrics.js. sum: add up the day. latest: the newest count is right.
+const KPIS = {
+  posts: ['Post drafts written', 'sum'], outreach: ['Messages to candidates drafted', 'latest'], jds: ['Job ads in the newest draft', 'latest'],
+  resumes: ['Resumes read', 'latest'], candidates: ['Candidates scored', 'latest'], shortlisted: ['Shortlisted', 'latest'],
+  jobs: ['Live jobs found', 'latest'], plans: ['Roles in the newest sourcing plan', 'latest'], onboarding: ['People in the newest onboarding plan', 'latest'], flags: ['Hiring problems found', 'latest'],
+  issues: ['Data and wording problems', 'latest'], delegated: ['Tasks handed over', 'sum'], audited: ['Employees checked', 'latest'],
+};
+const MAX_ROWS = 12; // rows in one part of the email. The rest is on the website.
+
+/** Time trigger, every day: a safety net for days when the daily run did not send the report itself. */
 function sendDailyBrief() {
   if (PropertiesService.getScriptProperties().getProperty('LAST_BRIEF') === day_(new Date())) return;
   emailBrief_();
 }
 
 function emailBrief_() {
-  const today = day_(new Date());
-  const report = buildBrief_(tasks_(), today);
-  const to = Session.getEffectiveUser().getEmail();
-  MailApp.sendEmail({ to: to, subject: '[HR Agency] Daily report ' + today, body: report.text, htmlBody: report.html });
-  PropertiesService.getScriptProperties().setProperty('LAST_BRIEF', today);
+  const now = new Date(); const today = day_(now); const props = PropertiesService.getScriptProperties();
+  const report = buildBrief_(tasks_(), today, props.getProperty('LAST_BRIEF_AT'));
+  MailApp.sendEmail({ to: Session.getEffectiveUser().getEmail(), subject: report.subject, body: report.text, htmlBody: report.html });
+  props.setProperty('LAST_BRIEF', today); props.setProperty('LAST_BRIEF_AT', now.toISOString());
   return { sent: true, date: today };
 }
 
-function buildBrief_(tasks, today) {
-  const completed = tasks.filter(function (t) { return t.status === 'Completed' && String(t.completedAt).slice(0, 10) === today; });
-  const running = tasks.filter(function (t) { return t.status === 'In Progress'; });
-  const queued = tasks.filter(function (t) { return t.status === 'Queued'; });
-  const blocked = tasks.filter(function (t) { return t.status === 'Blocked'; });
-  const url = PropertiesService.getScriptProperties().getProperty('DASHBOARD_URL') || '';
-  const line = function (t) { return t.id + ' ' + t.agent + ': ' + t.title; };
-  const sections = [
-    ['Completed today', completed, function (t) { return line(t) + (t.result ? ' - ' + t.result : ''); }],
-    ['In progress', running, line],
-    ['Queued', queued, line],
-    ['Blocked', blocked, function (t) { return line(t) + ' - ' + t.blockedReason; }],
-  ];
-  const nothing = !completed.length && !running.length && !queued.length && !blocked.length;
-  const kpiRows = AGENTS.map(function (a) {
-    const mine = function (list) { return list.filter(function (t) { return t.agent === a; }); };
-    const done = mine(completed);
-    const latest = done.filter(function (t) { return t.kpis; }).slice(-1)[0];
-    return [a, done.length, mine(running).length + mine(queued).length, mine(blocked).length, latest ? latest.kpis : '-'];
-  });
+/** The report of one day: what needs the Boss, what was finished, what is open, and the KPIs of every employee. */
+function buildBrief_(all, today, since) {
+  const tasks = all.map((t) => Object.assign({}, t, { deadline: realDay_(t.deadline), completedAt: realTime_(t.completedAt) }));
+  const url = String(PropertiesService.getScriptProperties().getProperty('DASHBOARD_URL') || '').replace(/\/+$/, '');
+  const only = (status) => tasks.filter((t) => t.status === status);
+  const done = only('Completed').filter((t) => t.completedAt.slice(0, 10) === today);
+  // Work that was finished on an earlier day, after the last email: without this it would be in no email.
+  const earlier = since ? only('Completed').filter((t) => t.completedAt.slice(0, 10) < today && Date.parse(t.completedAt) > Date.parse(since)) : [];
+  const running = only('In Progress'); const queued = only('Queued'); const blocked = only('Blocked');
+  const isLate = (t) => t.deadline && t.deadline < today;
+  const late = running.concat(queued).filter(isLate); // a blocked task is listed once, under "Blocked"
+  const drafts = only('Completed').filter((t) => Number(kpi_(t).posts) && !Number(kpi_(t).published));
+  // The newest data check and the newest hiring numbers, when they found something to solve.
+  const read = ['issues', 'flags'].map((k) => only('Completed').filter((t) => kpi_(t)[k] !== undefined).filter((t, i, all) => i === all.length - 1 && Number(kpi_(t)[k]) > 0)[0]).filter(Boolean);
+  const parts = [
+    { name: 'Blocked', tasks: blocked, note: (t) => (isLate(t) ? 'overdue. ' : '') + t.blockedReason },
+    { name: 'Overdue', tasks: late, note: (t) => 'was due on ' + dateText_(t.deadline) },
+    { name: 'To read', tasks: read, note: (t) => t.result.replace(/^Needs review: /, '') },
+    { name: 'Drafts to publish', tasks: drafts, note: (t) => kpi_(t).posts + ' for ' + (kpi_(t).platform || 'social media').replace(/\b\d+ /g, ''), max: 5, foot: 'Post them yourself, then add the links to the task.' },
+    { name: 'Completed today', tasks: done, note: (t) => t.result },
+    { name: 'Finished after the last report', tasks: earlier, note: (t) => t.result },
+    { name: 'In progress', tasks: running, note: () => '' },
+    { name: 'Queued', tasks: queued, note: (t) => (t.deadline ? 'due on ' + dateText_(t.deadline) : '') },
+  ].filter((p) => p.tasks.length);
 
-  let text = 'HR AGENCY DAILY REPORT - ' + today + '\n';
-  text += 'Completed today: ' + completed.length + ' | In progress: ' + running.length + ' | Queued: ' + queued.length + ' | Blocked: ' + blocked.length + '\n';
-  if (nothing) text += '\nNo tasks were recorded today. Check that the daily run is switched on.\n';
-  sections.forEach(function (s) {
-    text += '\n' + s[0].toUpperCase() + '\n' + (s[1].length ? s[1].map(function (t) { return '- ' + s[2](t); }).join('\n') : '- none') + '\n';
-  });
-  text += '\nKPIs BY EMPLOYEE (done today / open / blocked)\n';
-  kpiRows.forEach(function (r) { text += '- ' + r[0] + ': ' + r[1] + ' / ' + r[2] + ' / ' + r[3] + ' | ' + r[4] + '\n'; });
-  if (url) text += '\nDashboard: ' + url + '\n';
+  const overdue = late.length + blocked.filter(isLate).length;
+  const waiting = [[blocked.length, 'blocked'], [late.length, 'overdue'], [read.length, 'to read'], [drafts.length, 'with drafts to publish']].filter((w) => w[0]).map((w) => w.join(' '));
+  const nothing = !tasks.some((t) => published_(kpi_(t), today)) && !done.length && !running.length && !queued.length && !blocked.length;
+  const weekend = [0, 6].indexOf(new Date(today + 'T12:00:00Z').getUTCDay()) >= 0;
+  const r = { url: url, today: today, parts: parts, nothing: nothing, alarm: Boolean(blocked.length || late.length || (nothing && !weekend)),
+    counts: [[done.length, 'Completed today'], [running.length, 'In progress'], [queued.length, 'Queued'], [blocked.length, 'Blocked'], [overdue, 'Overdue']],
+    lead: nothing ? 'No tasks were recorded today. ' + (weekend ? 'The daily run works from Monday to Friday.' : 'Check that the daily run is switched on.') : waiting.length ? 'Tasks that need you: ' + waiting.join(', ') + '.' : 'Nothing is waiting for you.',
+    team: AGENTS.map((a) => {
+      const mine = (list) => list.filter((t) => t.agent === a);
+      const published = mine(tasks).reduce((n, t) => n + published_(kpi_(t), today), 0);
+      return { name: NAMES[a], kpis: kpiText_(mine(done), published), done: mine(done).length, open: mine(running).length + mine(queued).length, blocked: mine(blocked).length, time: average_(mine(done)) };
+    }) };
+  return { subject: '[HR Agency] Daily report ' + today + ': ' + done.length + ' done' + (blocked.length ? ', ' + blocked.length + ' blocked' : '') + (overdue ? ', ' + overdue + ' overdue' : ''), text: textBrief_(r), html: htmlBrief_(r) };
+}
 
-  const td = 'padding:6px 10px;border-bottom:1px solid #dde3e0;text-align:left;vertical-align:top';
-  let html = '<div style="font-family:Arial,sans-serif;font-size:14px;color:#18262a;max-width:720px">';
-  html += '<h2 style="margin:0 0 4px">HR Agency daily report</h2><p style="margin:0 0 14px;color:#5d6e70">' + today + '</p>';
-  html += '<p><b>' + completed.length + '</b> completed today, <b>' + running.length + '</b> in progress, <b>' + queued.length + '</b> queued, <b>' + blocked.length + '</b> blocked</p>';
-  if (nothing) html += '<p style="color:#b3261e">No tasks were recorded today. Check that the daily run is switched on.</p>';
-  sections.forEach(function (s) {
-    if (!s[1].length) return;
-    html += '<h3 style="margin:18px 0 6px">' + s[0] + '</h3><ul style="margin:0;padding-left:20px">' +
-      s[1].map(function (t) { return '<li>' + esc_(s[2](t)) + '</li>'; }).join('') + '</ul>';
+/** How many posts of a task went online on this day. There is one time for each link; an older row has one time for all. */
+function published_(k, today) {
+  const times = String(k.publishedAt || '').split(','); let n = 0;
+  for (let i = 0; i < Number(k.published || 0); i++) if (String(times[i] || times[0]).slice(0, 10) === today) n++;
+  return n;
+}
+
+/** A deadline typed by hand as 25.12.2026 is read too. A date that does not exist becomes ''. */
+function realDay_(v) {
+  const m = String(v || '').trim().match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/);
+  const y = String(v || '').trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  const p = m ? [m[3], m[2], m[1]] : y ? y.slice(1) : []; const s = p.map((x) => ('0' + x).slice(x.length > 2 ? 1 : -2)).join('-');
+  const d = new Date(s + 'T00:00:00Z');
+  return /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(d) && d.toISOString().slice(0, 10) === s ? s : '';
+}
+
+/** A time in Riga, also when it was saved in another time zone or typed by hand ("22.12.2026 14:00"). Anything else becomes ''. */
+function realTime_(v) {
+  const s = String(v || '').trim();
+  if (/^\d{4}-\d{2}-\d{2}T/.test(s) && !isNaN(new Date(s))) return iso_(new Date(s));
+  const p = s.split(/[ ,T]+/); const day = realDay_(p[0]);
+  return day ? day + 'T' + (/^\d{1,2}:\d{2}/.test(p[1] || '') ? ('0' + p[1].slice(0, p[1].indexOf(':') + 3)).slice(-5) : '12:00') + ':00' + iso_(new Date(day + 'T12:00:00Z')).slice(-6) : '';
+}
+
+/** For mail programs that do not show HTML. */
+function textBrief_(r) {
+  let text = 'HR AGENCY, DAILY REPORT\n' + dateText_(r.today) + '\n\n' + r.lead + '\n\n' + r.counts.map((c) => c[1] + ': ' + c[0]).join('\n') + '\n';
+  r.parts.forEach((p) => {
+    const rows = newest_(p).map((t) => { const note = cut_(p.note(t), 200); return '- ' + t.id + ' ' + cut_(t.title, 120) + '\n  ' + name_(t) + (note ? ': ' + note : ''); });
+    text += '\n' + p.name.toUpperCase() + '\n' + rows.concat(foot_(p) || []).join('\n') + '\n';
   });
-  html += '<h3 style="margin:18px 0 6px">KPIs by employee</h3><table style="border-collapse:collapse;font-size:13px"><tr>' +
-    ['Employee', 'Done today', 'Open', 'Blocked', 'Latest KPIs'].map(function (h) { return '<th style="' + td + '">' + h + '</th>'; }).join('') + '</tr>' +
-    kpiRows.map(function (r) { return '<tr>' + r.map(function (c) { return '<td style="' + td + '">' + esc_(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</table>';
-  if (url) html += '<p style="margin-top:18px"><a href="' + esc_(url) + '">Open the Boss Command Center</a></p>';
-  return { text: text, html: html + '</div>' };
+  if (!r.nothing) text += '\nKPIS BY EMPLOYEE\n' + r.team.map((e) => '- ' + e.name + ': ' + e.done + ' done, ' + e.open + ' open, ' + e.blocked + ' blocked' + (e.time === '-' ? '' : ', average time ' + e.time) + (e.kpis ? '. ' + e.kpis : '')).join('\n') + '\n';
+  return text + (r.url ? '\nOpen the Boss Command Center: ' + r.url + '\n' : '');
+}
+
+/** Tables and inline styles, as mail programs need them. Every text has its own colour and background, so dark mode can not hide it. */
+function htmlBrief_(r) {
+  const ink = 'color:#16252a;'; const grey = 'color:#506265;font-size:13px;'; const line = 'border-top:1px solid #d3ddd8;'; const table = '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"';
+  const row = (kind, style, html) => `<tr><td class="${kind}" style="${style}">${html}</td></tr>`;
+  const heading = (s) => row('ink', `${ink}padding:24px 0 6px;font-size:17px;font-weight:bold`, s);
+  const title = (t) => (r.url ? `<a class="link" href="${esc_(r.url + '/#tasks?id=' + t.id)}" style="color:#0d6b5a;font-weight:bold">${esc_(cut_(t.title, 120))}</a>` : `<b>${esc_(cut_(t.title, 120))}</b>`);
+  const item = (t, note) => row('ink line', `${ink}${line}padding:8px 0;font-size:14px;word-break:break-word`, `${title(t)} <span class="grey" style="${grey}white-space:nowrap">${t.id}</span><br>${esc_(name_(t))}${note ? ': ' + esc_(cut_(note, 200)) : ''}`);
+  const part = (p) => heading(p.name) + newest_(p).map((t) => item(t, p.note(t))).join('') + (foot_(p) ? row('grey line', `${grey}${line}padding:8px 0`, foot_(p)) : '');
+  const number = (c) => `<td class="ink line" width="20%" valign="top" style="${ink}${line}padding:12px 6px 0 0;font-size:24px;font-weight:bold;line-height:1.2">${c[0]}<div class="grey" style="color:#506265;font-size:12px;font-weight:normal;line-height:16px;padding-top:4px">${c[1]}</div></td>`;
+  const cell = (s) => `<td class="ink line" align="right" valign="top" style="${ink}${line}padding:8px 0 8px 10px;font-size:14px;white-space:nowrap">${s}</td>`;
+  const person = (e) => `<tr><td class="ink line" valign="top" style="${ink}${line}padding:8px 0;font-size:14px"><b>${e.name}</b>${e.kpis ? `<br><span class="grey" style="${grey}">${esc_(e.kpis)}</span>` : ''}</td>${[e.done, e.open, e.blocked, e.time].map(cell).join('')}</tr>`;
+  const heads = ['Employee', 'Done', 'Open', 'Blocked', 'Time'].map((h, i) => `<th class="grey" align="${i ? 'right' : 'left'}" style="${grey}font-weight:normal;padding:0 0 6px ${i ? 10 : 0}px">${h}</th>`).join('');
+  const team = r.nothing ? '' : `${table}>${heading('KPIs by employee')}</table><table width="100%" cellpadding="0" cellspacing="0" border="0"><tr>${heads}</tr>${r.team.map(person).join('')}</table>`;
+  const button = r.url ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top:24px"><tr><td bgcolor="#0d6b5a" style="background:#0d6b5a;border-radius:7px"><a href="${esc_(r.url)}" style="display:inline-block;padding:12px 18px;color:#ffffff;font-weight:bold;text-decoration:none">Open the Boss Command Center</a></td></tr></table>` : '';
+  const dark = '.page{background:#0f181a!important}.card{background:#172326!important}.ink{color:#e7efec!important}.grey{color:#9fb2b0!important}.link{color:#4cc2a8!important}.line{border-color:#2b3c3f!important}.stop{color:#ffa39b!important}';
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>HR Agency daily report</title><style>@media (prefers-color-scheme:dark){${dark}}</style></head>` +
+    `<body class="page" bgcolor="#f1f5f2" style="margin:0;padding:0;background:#f1f5f2"><div style="display:none;max-height:0;overflow:hidden">${esc_(r.lead)}</div>` +
+    `${table} class="page" bgcolor="#f1f5f2" style="background:#f1f5f2"><tr><td align="center" style="padding:16px 8px">` +
+    `<table role="presentation" width="640" cellpadding="0" cellspacing="0" border="0" class="card" bgcolor="#ffffff" style="width:100%;max-width:640px;background:#ffffff;border-radius:10px"><tr><td align="left" style="padding:24px 20px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.45">` +
+    `${table}>${row('ink', `${ink}font-size:22px;font-weight:bold`, 'HR Agency daily report')}${row('grey', `${grey}padding-top:2px`, dateText_(r.today))}${row(r.alarm ? 'stop' : 'ink', `${r.alarm ? 'color:#a3211a;font-weight:bold;' : ink}padding:14px 0`, esc_(r.lead))}</table>` +
+    `${table}><tr>${r.counts.map(number).join('')}</tr></table>${table} style="table-layout:fixed">${r.parts.map(part).join('')}</table>${team}${button}` +
+    `<p class="grey" style="${grey}margin:22px 0 0">Every number comes from the Ledger tab of your Google Sheet.${r.nothing ? '' : ' Done, open and blocked count tasks. Time is the average for one task today.'}</p></td></tr></table></td></tr></table></body></html>`;
+}
+
+function name_(t) { return NAMES[t.agent] || t.agent; }
+/** "posts=3; platform=LinkedIn" as { posts: '3', platform: 'LinkedIn' } */
+function kpi_(t) {
+  const k = {};
+  String(t.kpis || '').split(';').forEach((p) => { const i = p.indexOf('='); if (i > 0) k[p.slice(0, i).trim()] = p.slice(i + 1).trim(); });
+  return k;
+}
+/** "Post drafts written: 3 (LinkedIn), Roles with a job ad: 3" for the tasks one employee finished today. */
+function kpiText_(done, published) {
+  const total = {}; const places = [];
+  done.slice().sort((a, b) => Date.parse(a.completedAt) - Date.parse(b.completedAt)).map(kpi_).forEach((k) => {
+    Object.keys(KPIS).forEach((key) => { if (k[key] !== undefined) total[key] = (KPIS[key][1] === 'sum' ? total[key] || 0 : 0) + Number(k[key]); });
+    if (k.platform && places.indexOf(k.platform) < 0) places.push(k.platform);
+  });
+  const list = Object.keys(total).map((key) => KPIS[key][0] + ': ' + total[key] + (key === 'posts' && places.length ? ' (' + places.join(', ') + ')' : ''));
+  return list.concat(published ? ['Posts published: ' + published] : []).join(', ');
+}
+function average_(done) {
+  const secs = done.map((t) => (Date.parse(t.completedAt) - Date.parse(t.startedAt || t.timestamp)) / 1000).filter((s) => s >= 0);
+  if (!secs.length) return '-';
+  const s = secs.reduce((a, b) => a + b, 0) / secs.length;
+  return s < 1 ? 'under 1 sec' : s < 90 ? Math.round(s) + ' sec' : s < 5400 ? Math.round(s / 60) + ' min' : (s / 3600).toFixed(1) + ' hours';
+}
+function newest_(part) { return part.tasks.slice(-(part.max || MAX_ROWS)).reverse(); }
+function foot_(part) {
+  const more = part.tasks.length - (part.max || MAX_ROWS);
+  return [more > 0 ? 'And ' + more + ' more on the Tasks page.' : '', part.foot || ''].filter(Boolean).join(' ');
+}
+function cut_(s, max) { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > max ? s.slice(0, max).replace(/\s+\S*$/, '') + ' ...' : s; }
+/** 2026-12-22 is Tuesday 22 December 2026 */
+function dateText_(day) {
+  const d = new Date(day + 'T12:00:00Z'); if (isNaN(d)) return day;
+  const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  return [days[d.getUTCDay()], d.getUTCDate(), months[d.getUTCMonth()], d.getUTCFullYear()].join(' ');
 }
 
 // ---------- Helpers ----------

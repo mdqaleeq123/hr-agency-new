@@ -8,6 +8,6 @@ import { aiOn } from '../lib/ai.mjs';
 export const GET = handler(async () => {
   const store = getStore();
   const { tasks, chat, hiring } = await store.state();
-  const [pipeline, jobs] = await Promise.all([latestPipeline(store, tasks), latestJobs(store, tasks)]);
+  const [pipeline, jobs] = await Promise.all([latestPipeline(store, tasks, hiring), latestJobs(store, tasks)]);
   return json({ tasks, chat, pipeline, jobs, hiring: hiringView(hiring), source: store.kind, ai: aiOn(), sheetUrl: process.env.SHEET_URL || '' });
 });

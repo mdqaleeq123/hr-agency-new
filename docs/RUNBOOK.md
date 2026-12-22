@@ -26,9 +26,9 @@ Do the steps in order. Never put a password or secret in the code, in chat or in
 2. Redeploy, open the site and sign in. Assign one task and check its row in the Sheet.
 
 ## 3. Daily run
-Nothing to set up. Vercel starts it every weekday between 14:00 and 15:00 Riga time (15:00 to 16:00 in summer), with the settings from step 2. The Sheet gets a row for each of the 8 employees and the email arrives. If it does not run, the Sheet still sends a report at about 18:30 Riga time.
-To check it: Vercel > Settings > Cron Jobs, and Logs for `/api/daily`.
-Backup by hand: add `SHEET_WEBHOOK_URL` and `WEBHOOK_SECRET` as GitHub Actions secrets, then Actions > HR Agency daily run > Run workflow.
+Nothing to set up. Vercel starts it every weekday between 14:00 and 15:00 Riga time (15:00 to 16:00 in summer), with the settings from step 2. The Sheet gets a row for each of the 8 employees and the email arrives. On other days, or if the run did not happen, the Sheet sends the report by itself at about 18:30 Riga time.
+To check or pause it: Vercel > Settings > Cron Jobs, and Logs for `/api/daily`.
+Backup by hand: add `SHEET_WEBHOOK_URL` and `WEBHOOK_SECRET` as GitHub Actions secrets, then Actions > HR Agency daily run > Run workflow. It does nothing if the run of today is already in the Sheet.
 
 ## Job search
 
@@ -39,17 +39,20 @@ Latvia shows public sector jobs only, with Latvian titles. Common English words 
 - "unauthorized": the two copies of `WEBHOOK_SECRET` differ.
 - "run setup() in Apps Script first": do step 1.3.
 - "unexpected answer": the web app is not deployed with access **Anyone**.
-- The site still behaves like before after a script change: you must deploy a **New version** (step 1.4).
+- The Sheet still behaves like before after a script change: you must deploy a **New version** (step 1.4).
+- A task says "Not finished": open it and press **Start again**. For the Project Manager's daily row this finishes the run of today and sends the email.
 
 ## 4. Video (8 to 15 minutes)
 1. Terminal: `npm run selftest`, then `npm run run -- --force`, and the files in `data/out/`.
 2. The new Sheet rows and the email.
 3. The site: sign in, assign a task to the Project Manager and one to an employee, watch the statuses change, open a finished task.
-4. Hiring: add a role and a candidate, and watch the candidate get a score.
-5. Reports: today and week, CSV and PDF. If you really posted a draft, open its task and add the link.
-6. Chat: ask the six example questions, including the one that creates a task.
+4. Hiring: add a role and a candidate, and watch the candidate get a score. Press Hire and open the 90-day plan.
+5. Jobs: search a job in Latvia and open one of the links.
+6. Reports: today and week, CSV and PDF. If you really posted a draft, open its task and add the link.
+7. Chat: ask the example questions, including the one that creates a task.
 
 ## 5. Before submitting
+- [ ] Sample data removed on the Hiring page, own roles and candidates added
 - [ ] Proposal and proof that the lecturer approved it
 - [ ] Agency plan
 - [ ] Site URL with test login, Sheet link, GitHub link

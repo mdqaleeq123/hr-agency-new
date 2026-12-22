@@ -50,17 +50,17 @@ PROPOSAL = [
 PM = 'Project Manager'
 ROLES = [['Employee', 'Responsibilities', 'Inputs', 'Outputs', 'Tools', 'KPIs', 'Reports to / hands over to'],
     [PM, 'Assigns and audits tasks, answers the chat', 'Boss requests, the ledger', 'Delegated tasks, daily report', 'Google Sheet, Gmail, dashboard', 'Tasks completed, blocked, overdue', 'Boss / all employees'],
-    ['Talent Sourcer', 'Plans where and how to find candidates', 'Open roles', 'Sourcing plan with search strings', 'Role file, Sheet', 'Roles with a plan', PM + ' / Boss runs the searches'],
-    ['Resume Parser', 'Turns resumes into records', 'Resume files', 'Candidate records', 'Parser script, Sheet', 'Resumes parsed', PM + ' / Pipeline Manager'],
+    ['Talent Sourcer', 'Searches live jobs, plans where to find candidates', 'Open roles, Boss tasks', 'List of live jobs, sourcing plan', 'Free job sites, Sheet', 'Live jobs found, roles with a plan', PM + ' / Boss'],
+    ['Resume Parser', 'Turns resumes into records', 'Resume files', 'Candidate records', 'Parser script, Sheet', 'Resumes read', PM + ' / Pipeline Manager'],
     ['Pipeline Manager', 'Scores and stages candidates', 'Candidate records, open roles', 'Ranked pipeline', 'Scoring script, Sheet', 'Candidates scored, shortlisted', PM + ' / HR Analyst, Content Writer'],
-    ['Content Writer', 'Writes job ads, posts and outreach drafts', 'Open roles, Boss tasks', 'Drafts held for approval', 'Templates or AI model, Sheet', 'Job ads, post drafts, outreach drafts', PM + ' / Compliance Auditor'],
-    ['Compliance Auditor', 'Checks data quality and biased wording', 'Candidate records, job ads', 'Audit report', 'Check script, Sheet', 'Issues found', PM + ' / Boss'],
-    ['Onboarding Coordinator', 'Plans the first 90 days', 'New hires list', '30/60/90 day plan', 'Templates, Sheet', 'Plans made', PM + ' / hiring manager'],
-    ['HR Analyst', 'Measures hiring', 'Pipeline', 'Funnel numbers, bottlenecks', 'Metrics script, Sheet', 'Shortlist rate, bottlenecks flagged', PM + ' / Boss']]
+    ['Content Writer', 'Writes job ads, posts and messages to candidates', 'Open roles, Boss tasks', 'Drafts held for approval', 'Templates or AI model, Sheet', 'Job ads, post drafts, messages drafted', PM + ' / Compliance Auditor'],
+    ['Compliance Auditor', 'Checks data quality and biased wording', 'Candidate records, job ads', 'List of things to fix', 'Check script, Sheet', 'Data and wording problems found', PM + ' / Boss'],
+    ['Onboarding Coordinator', 'Plans the first 90 days', 'New hires list', '90-day plan with dates', 'Templates, Sheet', 'Onboarding plans made', PM + ' / hiring manager'],
+    ['HR Analyst', 'Counts the hiring numbers', 'Scores, open roles, new hires', 'Hiring numbers and what to do', 'Metrics script, Sheet', 'Shortlisted, hiring problems found', PM + ' / Boss']]
 PLAN = [
     ('h1', 'Agency Plan: HR Agency'), ('p', 'An HR and recruitment agency for small companies: one Project Manager and seven specialists. The Boss gives tasks to the Project Manager or to any employee.'),
     ('h2', 'Workflow'), ('img', 'workflow.png'),
-    ('p', 'Every task moves from Queued to In Progress to Completed, or to Blocked with a reason the Boss can answer. The daily run is every weekday between 14:00 and 15:00 (Riga time). Nothing is published or sent to candidates without the Boss.'),
+    ('p', 'Every task moves from Queued to In Progress to Completed, or to Blocked with a reason the Boss can answer. The daily run is every weekday between 14:00 and 15:00 Riga time (15:00 to 16:00 in summer), and the Boss gets an email report every day. Nothing is published or sent to candidates without the Boss.'),
     ('h2', 'The team'), ('table', ROLES)]
 
 def docx_out(name, blocks, wide):

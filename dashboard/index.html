@@ -2,120 +2,152 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b3b33">
 <title>HR Agency | Boss Command Center</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="icon" href="data:,">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+<svg hidden>
+  <symbol id="i-mark" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="6.6" cy="4.7" r="2.7"/><circle cx="17.4" cy="4.7" r="2.7"/><path d="M4 9h5.2v3.7h5.6V9H20v12h-5.2v-4.6H9.2V21H4z"/></g></symbol>
+  <symbol id="i-team" viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v4h-7zM13 11h7v9h-7zM4 14h7v6H4z"/></symbol>
+  <symbol id="i-tasks" viewBox="0 0 24 24"><path d="M10 6h10M10 12h10M10 18h10M3.5 6l1.4 1.4L7.5 4.8M3.5 12l1.4 1.4 2.6-2.6M3.5 18l1.4 1.4 2.6-2.6"/></symbol>
+  <symbol id="i-hiring" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.4"/><path d="M3 20c.4-3.6 2.8-5.6 6-5.6s5.6 2 6 5.6M16 4.9a3.3 3.3 0 0 1 0 6.2M17.6 14.8c1.9.8 3.1 2.6 3.4 5.2"/></symbol>
+  <symbol id="i-jobs" viewBox="0 0 24 24"><path d="M3.5 8h17v11.5h-17zM8.5 8V4.5h7V8M3.5 13h17"/></symbol>
+  <symbol id="i-reports" viewBox="0 0 24 24"><path d="M3.5 20.5h17M7 17v-6M12 17V5M17 17v-9"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M3.5 5h17v11.5H11L6.5 20v-3.5h-3z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M9.5 5.5L16 12l-6.5 6.5"/></symbol>
+  <symbol id="i-theme" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path fill="currentColor" stroke="none" d="M12 3.5a8.5 8.5 0 0 1 0 17z"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M10 4H4.5v16H10M9.5 12H20M16 8l4 4-4 4"/></symbol>
+</svg>
+
+<p id="loading" class="loading" role="status">Reading the Google Sheet</p>
+
 <main id="login" class="login" hidden>
-  <form id="loginForm" class="panel">
+  <form id="loginForm">
+    <svg class="mark" aria-hidden="true"><use href="#i-mark"/></svg>
     <h1>HR Agency</h1>
     <p class="muted">Boss Command Center</p>
-    <label>Username<input name="username" autocomplete="username" required></label>
+    <label>Username<input name="username" autocomplete="username" autocapitalize="none" required></label>
     <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+    <label class="tick"><input type="checkbox" id="showPassword">Show password</label>
     <button class="primary">Sign in</button>
     <p class="error" id="loginError" role="alert"></p>
   </form>
 </main>
 
-<div id="app" hidden>
-  <header class="top">
-    <strong class="brand">HR Agency</strong>
+<div id="app" class="app" hidden>
+  <button class="skip" type="button" data-do="skip">Skip the menu</button>
+  <div class="side">
+    <a class="logo" href="#team"><svg class="mark" aria-hidden="true"><use href="#i-mark"/></svg><span><b>HR Agency</b><small>Boss Command Center</small></span></a>
+    <button class="primary new" type="button" data-do="new"><svg aria-hidden="true"><use href="#i-plus"/></svg>New task</button>
     <nav aria-label="Pages">
-      <a href="#team">Overview</a><a href="#tasks">Tasks</a><a href="#hiring">Hiring</a><a href="#jobs">Jobs</a><a href="#reports">Reports</a><a href="#chat">Chat</a>
+      <a href="#team"><svg aria-hidden="true"><use href="#i-team"/></svg><span>Overview</span><b class="count" id="needCount" hidden></b></a>
+      <a href="#tasks"><svg aria-hidden="true"><use href="#i-tasks"/></svg><span>Tasks</span></a>
+      <a href="#hiring"><svg aria-hidden="true"><use href="#i-hiring"/></svg><span>Hiring</span></a>
+      <a href="#jobs"><svg aria-hidden="true"><use href="#i-jobs"/></svg><span>Jobs</span></a>
+      <a href="#reports"><svg aria-hidden="true"><use href="#i-reports"/></svg><span>Reports</span></a>
+      <a href="#chat"><svg aria-hidden="true"><use href="#i-chat"/></svg><span>Chat</span></a>
     </nav>
-    <span class="live" id="live" role="status"></span>
-    <button id="logout">Sign out</button>
-  </header>
-  <p class="banner" id="banner" role="alert" hidden></p>
+    <div class="foot">
+      <p class="live" id="live"></p>
+      <button type="button" data-do="theme" aria-label="Change between light and dark"><svg aria-hidden="true"><use href="#i-theme"/></svg><span>Light or dark</span></button>
+      <button type="button" data-do="logout" aria-label="Sign out"><svg aria-hidden="true"><use href="#i-out"/></svg><span>Sign out</span></button>
+    </div>
+  </div>
 
-  <main>
+  <main id="main">
+    <p class="banner" id="banner" role="alert" hidden></p>
+
     <section id="page-team" hidden>
-      <div class="head"><h1>Overview</h1><div class="tally" id="tally"></div></div>
+      <div class="head"><div><h1 tabindex="-1">Overview</h1><p class="muted" id="todayNote"></p></div></div>
+      <div class="tiles" id="tiles"></div>
       <div class="overview">
-        <div><h2 class="first">Team</h2><div class="cards" id="cards"></div></div>
-        <aside><h2 class="first">Needs your attention</h2><div class="panel list" id="attention"></div>
-          <h2>Recent activity</h2><div class="panel list" id="activity"></div></aside>
+        <div class="need"><h2>Needs you</h2><div class="panel list" id="attention"></div></div>
+        <div class="crew"><h2>Team</h2><div class="team" id="cards"></div></div>
+        <div class="log"><h2>Latest activity</h2><div class="panel list" id="activity"></div></div>
       </div>
     </section>
 
     <section id="page-tasks" hidden>
-      <div class="head"><h1>Tasks</h1></div>
-      <form id="taskForm" class="panel assign">
-        <h2>Assign a task</h2>
-        <label class="wide">Title<input name="title" maxlength="120" required placeholder="Write 3 LinkedIn posts about our new service"></label>
-        <label class="wide">Description<textarea name="description" rows="2" maxlength="4000" placeholder="Details the employee needs"></textarea></label>
-        <label>Employee<select name="agent" id="taskAgent"></select></label>
-        <label>Priority<select name="priority"><option>High</option><option selected>Medium</option><option>Low</option></select></label>
-        <label>Deadline<input name="deadline" type="date" required></label>
-        <div class="wide"><p class="muted small" id="ideaHint"></p><div class="chips" id="taskIdeas"></div></div>
-        <button class="primary">Assign task</button>
-        <p class="error" id="taskError" role="alert"></p>
-      </form>
-      <div class="filters" role="group" aria-label="Filter tasks">
-        <label>Search<input type="search" id="fText" placeholder="Title, ID or result"></label>
-        <label>Employee<select id="fAgent"></select></label>
-        <label>Status<select id="fStatus"></select></label>
-        <label>Priority<select id="fPriority"></select></label>
-        <label>Assigned from<input type="date" id="fFrom"></label>
-        <label>to<input type="date" id="fTo"></label>
-        <button id="fClear" type="button">Clear</button>
-      </div>
-      <div class="board" id="board"></div>
+      <div class="head"><h1 tabindex="-1">Tasks</h1>
+        <div class="actions"><div class="seg" role="group" aria-label="Show tasks as"><button type="button" data-do="view" data-id="board">Board</button><button type="button" data-do="view" data-id="list">List</button></div>
+        <button class="primary" type="button" data-do="new">Assign a task</button></div></div>
+      <details class="filterbox" id="filterBox"><summary>Search and filter</summary>
+        <div class="filters" role="group" aria-label="Filter tasks">
+          <label class="grow">Search<input type="search" id="fText" placeholder="Title, ID or result"></label>
+          <label>Employee<select id="fAgent"></select></label>
+          <label>Status<select id="fStatus"></select></label>
+          <label>Priority<select id="fPriority"></select></label>
+          <label>From<input type="date" id="fFrom"></label>
+          <label>To<input type="date" id="fTo"></label>
+          <button type="button" data-do="clear" id="fClear">Clear</button>
+        </div></details>
+      <p class="muted" id="taskNote" role="status"></p>
+      <div id="board"></div>
     </section>
 
     <section id="page-hiring" hidden>
-      <div class="head"><h1>Hiring</h1><div class="actions"><button class="primary" data-open="addCandidate">Add candidate</button><button data-open="addRole">Add open role</button></div></div>
-      <h2 class="first">Open roles</h2><div class="cards" id="roles"></div>
+      <div class="head"><h1 tabindex="-1">Hiring</h1><div class="actions"><button type="button" data-do="add" data-id="addRole">Add open role</button><button class="primary" type="button" data-do="add" data-id="addCandidate">Add candidate</button></div></div>
+      <div id="samples"></div>
+      <h2>Open roles</h2><div class="roles" id="roles"></div>
       <h2>Candidates</h2>
+      <div id="stages"></div>
       <div class="filters" role="group" aria-label="Filter candidates"><label>Role<select id="hRole"></select></label><label>Stage<select id="hStage"></select></label></div>
       <div class="tablebox" id="people"></div>
+      <h2>New hires</h2><div class="tablebox" id="hires"></div>
       <p class="muted small note">Only initials are saved, because the Google Sheet can be opened by link. Emails and phone numbers are not stored.</p>
     </section>
 
     <section id="page-jobs" hidden>
-      <div class="head"><h1>Jobs</h1><span class="muted">The Talent Sourcer searches real job sites for you</span></div>
+      <div class="head"><div><h1 tabindex="-1">Jobs</h1><p class="muted">The Talent Sourcer searches real job sites for you.</p></div></div>
       <form id="jobForm" class="panel jobform">
-        <label>Job or skill<input name="keyword" maxlength="60" placeholder="recruiter, nurse, python" autocomplete="off"></label>
-        <fieldset><legend>Where</legend><label><input type="checkbox" name="area" value="Latvia" checked>Latvia</label><label><input type="checkbox" name="area" value="Europe" checked>Europe</label><label><input type="checkbox" name="area" value="remote" checked>Remote</label></fieldset>
+        <label class="grow">Job or skill<input name="keyword" maxlength="60" placeholder="recruiter, nurse, python" autocomplete="off"></label>
+        <fieldset><legend>Where</legend><label class="tick"><input type="checkbox" name="area" value="Latvia" checked>Latvia</label><label class="tick"><input type="checkbox" name="area" value="Europe" checked>Europe</label><label class="tick"><input type="checkbox" name="area" value="remote" checked>Remote</label></fieldset>
         <button class="primary">Run agent</button><p class="error" id="jobError" role="alert"></p>
       </form>
-      <p id="jobNote"></p>
-      <div class="filters"><label>Show<select id="jArea"></select></label></div>
+      <p id="jobNote" role="status"></p>
+      <div class="filters" id="jobTools" role="group" aria-label="Filter jobs"><div class="seg" id="jobAreas" role="group" aria-label="Place"></div><label class="grow"><span class="sr">Filter this list</span><input type="search" id="jText" placeholder="Filter this list by title, company or place"></label></div>
       <div class="tablebox" id="jobList"></div>
       <p class="muted small note">Real jobs from <a href="https://data.gov.lv/dati/lv/dataset/vakances" target="_blank" rel="noopener">NVA open data</a> (Latvian public sector, titles in Latvian), <a href="https://www.arbeitnow.com" target="_blank" rel="noopener">Arbeitnow</a> (European offices, mostly Germany), <a href="https://himalayas.app" target="_blank" rel="noopener">Himalayas</a> and <a href="https://jobicy.com" target="_blank" rel="noopener">Jobicy</a> (remote). The daily run repeats your last search.</p>
     </section>
 
     <section id="page-reports" hidden>
-      <div class="head"><h1>Reports</h1>
-        <div class="actions noprint">
-          <div class="seg" role="group" aria-label="Period"><button data-period="today">Today</button><button data-period="week">This week</button><button data-period="all">All time</button></div>
-          <button id="csv">Download CSV</button><button id="pdf">Save as PDF</button><button id="email">Email report</button>
-        </div></div>
-      <p class="muted" id="reportNote"></p>
-      <div class="tally big" id="reportTally"></div>
+      <div class="head"><h1 tabindex="-1">Reports</h1>
+        <div class="actions noprint"><button type="button" data-do="csv">Download CSV</button><button type="button" data-do="print">Save as PDF</button><button type="button" data-do="email">Email today's report</button></div></div>
+      <div class="period noprint">
+        <div class="seg" role="group" aria-label="Period"><button type="button" data-do="period" data-id="today">Day</button><button type="button" data-do="period" data-id="week">Week</button><button type="button" data-do="period" data-id="all">All time</button></div>
+        <div class="step" id="stepper"></div>
+      </div>
+      <p class="printonly" id="printed"></p>
+      <h2 class="when" id="reportWhen"></h2>
+      <p class="story" id="reportStory"></p>
+      <div class="tiles" id="reportTiles"></div>
       <div class="two">
-        <figure class="panel"><figcaption>Tasks completed per day, last 14 days</figcaption><div id="chartDays"></div></figure>
-        <figure class="panel"><figcaption id="capEmployees"></figcaption><div id="chartEmployees"></div></figure>
+        <figure class="panel"><figcaption>Tasks finished per day</figcaption><div id="chartDays"></div></figure>
+        <figure class="panel"><figcaption>Tasks finished by employee</figcaption><div id="chartEmployees"></div></figure>
       </div>
       <h2>By employee</h2><div class="tablebox" id="employeeTable"></div>
-      <h2>HR results</h2><div class="tally" id="kpis"></div>
+      <h2>HR results</h2><div class="facts" id="kpis"></div>
       <h2>Posts</h2><div class="tablebox" id="posts"></div>
-      <h2>Candidates (our leads)</h2><p class="muted" id="pipeNote"></p><div class="tablebox" id="pipeline"></div>
+      <h2>Candidates (our leads)</h2><p class="muted small" id="pipeNote"></p><div class="tablebox" id="pipeline"></div>
     </section>
 
     <section id="page-chat" hidden>
-      <div class="head"><h1>Chat</h1><span class="muted" id="chatMode"></span></div>
       <div class="chat">
-        <div class="channels" id="channels" role="group" aria-label="Choose who to talk to"></div>
+        <div class="channels"><h1 tabindex="-1">Chat</h1><div id="channels" role="group" aria-label="Choose who to talk to"></div></div>
         <div class="talk panel">
-          <div class="messages" id="messages" aria-live="polite"></div>
-          <div class="ideas" id="ideas"></div>
+          <div class="talkhead"><h2 id="chatWith"></h2><p class="muted small" id="chatMode"></p></div>
+          <div class="messages" id="messages" role="region" aria-label="Messages" tabindex="0"></div><p class="sr" id="said" role="status"></p>
+          <details class="ask" id="ask" open><summary>Questions you can ask</summary><div class="chips" id="ideas"></div></details>
           <form id="chatForm"><input name="message" maxlength="2000" autocomplete="off" required aria-label="Message"><button class="primary">Send</button></form>
         </div>
       </div>
@@ -123,8 +155,22 @@
   </main>
 </div>
 
-<dialog id="detail" aria-labelledby="dTitle"><div class="dhead"><h2 id="dTitle"></h2><button id="dClose">Close</button></div><div id="dBody"></div></dialog>
-<dialog id="addCandidate" aria-labelledby="acTitle"><div class="dhead"><h2 id="acTitle">Add candidate</h2><button type="button" data-close>Close</button></div>
+<dialog id="detail" class="wide" aria-labelledby="dTitle"><div class="dhead"><div><p class="muted small" id="dMeta"></p><h2 id="dTitle"></h2></div><button type="button" class="icon" data-do="close" aria-label="Close"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div><div id="dBody"></div></dialog>
+
+<dialog id="person" class="wide" aria-labelledby="pTitle"><div class="dhead"><div><h2 id="pTitle"></h2><p class="muted" id="pRole"></p></div><button type="button" class="icon" data-do="close" aria-label="Close"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div><div id="pBody"></div></dialog>
+
+<dialog id="newTask" aria-labelledby="ntTitle"><div class="dhead"><h2 id="ntTitle">Assign a task</h2><button type="button" class="icon" data-do="close" aria-label="Close"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div>
+  <form id="taskForm" class="grid2">
+    <label class="wide">Employee<select name="agent" id="taskAgent"></select></label>
+    <div class="wide"><p class="muted small" id="ideaHint"></p><div class="chips" id="taskIdeas"></div></div>
+    <label class="wide">Title<input name="title" maxlength="120" required autocomplete="off" placeholder="Write 3 LinkedIn posts about our new service"></label>
+    <label class="wide">Description (you can leave this empty)<textarea name="description" rows="2" maxlength="4000" placeholder="Details the employee needs"></textarea></label>
+    <label>Priority<select name="priority"><option>High</option><option selected>Medium</option><option>Low</option></select></label>
+    <label>Deadline<input name="deadline" type="date" required></label>
+    <div class="wide end"><p class="error" id="taskError" role="alert"></p><button class="primary">Assign task</button></div>
+  </form></dialog>
+
+<dialog id="addCandidate" aria-labelledby="acTitle"><div class="dhead"><h2 id="acTitle">Add candidate</h2><button type="button" class="icon" data-do="close" aria-label="Close"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div>
   <form data-hiring="candidate" class="grid2">
     <label>Full name<input name="name" maxlength="80" required autocomplete="off"></label>
     <label>Current company<input name="company" maxlength="80" autocomplete="off"></label>
@@ -132,10 +178,11 @@
     <label>Location<input name="location" maxlength="80" autocomplete="off"></label>
     <label>Years of experience<input name="years" type="number" min="0" max="60" step="1" required></label>
     <label class="wide">Skills, separated by commas<input name="skills" required autocomplete="off" placeholder="python, sql, aws"></label>
-    <div class="wide"><p class="muted small">Skills our open roles ask for. Click to add.</p><div class="chips" id="skillChips"></div></div>
-    <button class="primary">Add and score</button><p class="error wide" role="alert"></p>
+    <div class="wide" id="skillBox"><p class="muted small">Skills your open roles ask for. Click to add.</p><div class="chips" id="skillChips"></div></div>
+    <div class="wide end"><p class="error" role="alert"></p><button class="primary">Add and score</button></div>
   </form></dialog>
-<dialog id="addRole" aria-labelledby="arTitle"><div class="dhead"><h2 id="arTitle">Add open role</h2><button type="button" data-close>Close</button></div>
+
+<dialog id="addRole" aria-labelledby="arTitle"><div class="dhead"><h2 id="arTitle">Add open role</h2><button type="button" class="icon" data-do="close" aria-label="Close"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div>
   <form data-hiring="role" class="grid2">
     <p class="wide small" id="roleFrom" hidden></p>
     <label>Job title<input name="title" maxlength="80" required autocomplete="off"></label>
@@ -144,8 +191,22 @@
     <label>Minimum years<input name="years" type="number" min="0" max="40" step="1" value="1" required></label>
     <label class="wide">Required skills, separated by commas<input name="skills" required autocomplete="off"></label>
     <label class="wide">Nice to have, separated by commas<input name="nice" autocomplete="off"></label>
-    <button class="primary">Add role and write job ad</button><p class="error wide" role="alert"></p>
+    <label class="wide">Main task, in one sentence (you can leave this empty)<input name="work" maxlength="160" autocomplete="off" placeholder="You pay 200 people correctly and on time"></label>
+    <label class="wide">Gross pay (a job ad in Latvia must show it)<input name="pay" maxlength="60" autocomplete="off" placeholder="2000 - 2600 EUR a month"></label>
+    <div class="wide end"><p class="error" role="alert"></p><button class="primary">Add role and write job ad</button></div>
   </form></dialog>
+
+<dialog id="addHire" aria-labelledby="ahTitle"><div class="dhead"><h2 id="ahTitle">Hire</h2><button type="button" class="icon" data-do="close" aria-label="Close"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div>
+  <form data-hiring="hire" class="grid2">
+    <input type="hidden" name="id">
+    <p class="wide small muted">The candidate accepted the job? The Onboarding Coordinator then plans the first 90 days.</p>
+    <label class="wide">Role<select name="role" required></select></label>
+    <label>First day<input name="start" type="date" required></label>
+    <label>Manager (job title, no name)<input name="manager" maxlength="60" required autocomplete="off" placeholder="Head of Finance"></label>
+    <div class="wide end"><p class="error" role="alert"></p><button class="primary">Hire and plan onboarding</button></div>
+  </form></dialog>
+
+<div id="tip" role="presentation" hidden><b></b><span></span></div>
 <div id="toast" role="status"></div>
 <script type="module" src="app.js"></script>
 </body>

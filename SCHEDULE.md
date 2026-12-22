@@ -15,4 +15,4 @@ No routine fires on a Sunday. The Chief of Staff runs last so it can audit every
 | hr-analyst | funnel-metrics | 15:00 | 15:00 to 16:00 | local date |
 | compliance-auditor | data-and-bias-audit | 16:00 | 16:00 to 17:00 | local date |
 
-A second run on the same day does nothing. Tasks from the dashboard start at once; the daily run also picks up any that are still waiting.
+A second run on the same day does nothing, on the website and with `node scripts/run_all.mjs` (only `--force` runs it again). Tasks from the dashboard start at once; the daily run also picks up any that are still waiting.

@@ -1,9 +1,12 @@
 [
   {
+    "id": "S-01",
+    "source": "Resume folder",
     "name": "Aisha Khan",
     "email": "aisha.khan@example.com",
     "phone": "+92 300 1234567",
-    "location": "Islamabad, Pakistan",
+    "location": "Riga, Latvia",
+    "company": "TechNova",
     "skills": [
       "python",
       "django",
@@ -17,13 +20,22 @@
     "education": "BS Computer Science, NUST, 2019",
     "years_computed": 7,
     "years_claimed": 5,
-    "source_file": "aisha_khan.txt"
+    "source_file": "aisha_khan.txt",
+    "sample": true,
+    "hire": {
+      "id": "H-01",
+      "req": "REQ-101",
+      "role": "Backend Engineer"
+    }
   },
   {
+    "id": "S-02",
+    "source": "Resume folder",
     "name": "Bilal Ahmed",
     "email": "bilal.ahmed@example.com",
     "phone": "0321-7654321",
-    "location": "Lahore",
+    "location": "Vilnius, Lithuania",
+    "company": "WebWorks",
     "skills": [
       "javascript",
       "react",
@@ -36,13 +48,17 @@
     "education": "BS Software Engineering, FAST, 2025",
     "years_computed": 1,
     "years_claimed": 1,
-    "source_file": "bilal_ahmed.txt"
+    "source_file": "bilal_ahmed.txt",
+    "sample": true
   },
   {
+    "id": "S-03",
+    "source": "Resume folder",
     "name": "Sara Malik",
     "email": "sara.malik@example.com",
     "phone": "+92 333 9988776",
-    "location": "Karachi, Pakistan",
+    "location": "Remote (Latvia)",
+    "company": "PeopleFirst",
     "skills": [
       "python",
       "sql",
@@ -55,13 +71,17 @@
     "education": "MS Data Science, IBA Karachi, 2020",
     "years_computed": 6,
     "years_claimed": 4,
-    "source_file": "sara_malik.txt"
+    "source_file": "sara_malik.txt",
+    "sample": true
   },
   {
+    "id": "S-04",
+    "source": "Resume folder",
     "name": "Usman Tariq",
     "email": "usman.tariq@example",
     "phone": "03005551234",
-    "location": "Rawalpindi",
+    "location": "Tallinn, Estonia",
+    "company": "CloudSys",
     "skills": [
       "aws",
       "docker",
@@ -74,6 +94,7 @@
     "education": "BS Electrical Engineering, UET, 2018",
     "years_computed": 5,
     "years_claimed": null,
-    "source_file": "usman_tariq.txt"
+    "source_file": "usman_tariq.txt",
+    "sample": true
   }
 ]

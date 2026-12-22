@@ -1,6 +1,6 @@
 ---
 name: hr-daily-audit-and-brief
-description: Scheduled routine of hr-chief-of-staff. Audit all 7 other employees, keep the Google Sheet ledger current, and email the owner one scannable brief every weekday.
+description: Scheduled routine of hr-chief-of-staff. Check all 7 other employees, keep the Google Sheet ledger current, and email the Boss one short report.
 metadata:
   internal: true
 ---
@@ -9,16 +9,16 @@ metadata:
 
 Fires weekdays at 18:00 Europe/Riga.
 
-1. If a file named PAUSED exists in the agency folder, record `skipped-paused` and stop.
-2. If the run already happened for today's date, record `skipped-already-ran` and stop.
-3. Read today's lines in runlog.jsonl and match them against the roster of 7 employees.
-4. Mark any employee with no run today as MISSING, and any non-ok status as NEEDS ATTENTION.
-5. Confirm each run produced a row in the Google Sheet; flush data/ledger-queue.jsonl if rows are queued (node scripts/sheet_bridge.mjs --flush).
-6. Build the brief (node scripts/daily_brief.mjs): agents reported, attention list, one line per agent.
-7. Email the brief through the Apps Script bridge. The email goes to the owner's own address only.
-8. Log own run through scripts/runlog.mjs.
+1. If a file named PAUSED exists in the agency folder, stop.
+2. If the run already happened today, stop.
+3. Repeat the Boss's last job search and finish every task that is still waiting.
+4. Check today's row of each of the 7 employees: done, read this one, or not done.
+5. List what the Boss has to do: blocked tasks, overdue tasks, reports to read and drafts to publish.
+6. Write the daily check as the output of the own task, with the numbers of the day.
+7. Confirm that each run produced a row in the Google Sheet. On a computer, rows that were not delivered wait in data/ledger-queue.jsonl (npm run flush).
+8. Ask the Google Sheet to email the report. It goes to the owner's own address only.
 
 Log line (one per run, no names, emails, phone numbers or URLs):
-`node scripts/runlog.mjs --agent hr-chief-of-staff --task "<one-line summary>" --status <ok|partial|failed>`
+`node --env-file-if-exists=.env scripts/runlog.mjs --agent hr-chief-of-staff --task "<one-line summary>" --status <ok|partial|failed>`
 
 ## Corrections

@@ -1,6 +1,6 @@
 ---
 name: funnel-metrics
-description: Scheduled routine of hr-analyst. Measure the hiring funnel and flag bottlenecks before they slow hiring.
+description: Scheduled routine of hr-analyst. Count the hiring numbers and say what to do about them.
 metadata:
   internal: true
 ---
@@ -9,14 +9,14 @@ metadata:
 
 Fires weekdays at 15:00 Europe/Riga.
 
-1. If a file named PAUSED exists in the agency folder, record `skipped-paused` and stop.
-2. If the run already happened for today's date, record `skipped-already-ran` and stop.
-3. Count candidates per stage and compute the shortlist rate.
-4. Compare shortlisted candidates with open headcount.
-5. Flag a bottleneck when shortlisted is below openings, or when over 40 percent fall in the Talent pool.
-6. Write data/out/funnel_metrics.json and log the run.
+1. If a file named PAUSED exists in the agency folder, stop.
+2. If the run already happened today, stop.
+3. Count people per stage, per role and per source.
+4. Compare the shortlisted people of each role with its openings that are not filled yet.
+5. Name the problem and the next step when a role has fewer shortlisted people than openings, when more than 40 percent score below 50, or when the same skill is missing most often.
+6. Write data/out/hiring_numbers.md and log the run.
 
 Log line (one per run, no names, emails, phone numbers or URLs):
-`node scripts/runlog.mjs --agent hr-analyst --task "<one-line summary>" --status <ok|partial|failed>`
+`node --env-file-if-exists=.env scripts/runlog.mjs --agent hr-analyst --task "<one-line summary>" --status <ok|partial|failed>`
 
 ## Corrections

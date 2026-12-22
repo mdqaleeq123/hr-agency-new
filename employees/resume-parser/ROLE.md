@@ -4,10 +4,10 @@
 **Agency:** HR Agency (Europe/Riga)
 
 ## Mission
-Convert raw resumes into structured candidate records the rest of the agency can use.
+Turn resumes into clear candidate records that the rest of the team can use.
 
 ## Reads
-data/resumes/*.txt
+data/resumes/*.txt, and the candidates the Boss added on the Hiring page
 
 ## Writes
 data/out/candidates.json
@@ -17,4 +17,4 @@ Never invent a field. A missing value stays empty so the auditor can flag it.
 Every send, post, submit and spend is held for the owner. No credential is ever entered or stored.
 
 ## Corrections
-(The owner writes dated corrections here. They outrank everything above and are read at the start of every run.)
+(The owner writes dated corrections here. They outrank everything above. They are read only in the optional AI mode; the free rules do not read them.)
