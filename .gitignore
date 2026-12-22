@@ -4,6 +4,7 @@
 node_modules/
 data/ledger-queue.jsonl
 data/local-ledger.json
+data/hiring.json
 .DS_Store
 .vercel
 .claude/

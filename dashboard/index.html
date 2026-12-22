@@ -26,7 +26,7 @@
   <header class="top">
     <strong class="brand">HR Agency</strong>
     <nav aria-label="Pages">
-      <a href="#team">Team</a><a href="#tasks">Tasks</a><a href="#reports">Reports</a><a href="#chat">Chat</a>
+      <a href="#team">Overview</a><a href="#tasks">Tasks</a><a href="#hiring">Hiring</a><a href="#reports">Reports</a><a href="#chat">Chat</a>
     </nav>
     <span class="live" id="live" role="status"></span>
     <button id="logout">Sign out</button>
@@ -35,8 +35,12 @@
 
   <main>
     <section id="page-team" hidden>
-      <div class="head"><h1>Team</h1><div class="tally" id="tally"></div></div>
-      <div class="cards" id="cards"></div>
+      <div class="head"><h1>Overview</h1><div class="tally" id="tally"></div></div>
+      <div class="overview">
+        <div><h2 class="first">Team</h2><div class="cards" id="cards"></div></div>
+        <aside><h2 class="first">Needs your attention</h2><div class="panel list" id="attention"></div>
+          <h2>Recent activity</h2><div class="panel list" id="activity"></div></aside>
+      </div>
     </section>
 
     <section id="page-tasks" hidden>
@@ -48,10 +52,12 @@
         <label>Employee<select name="agent" id="taskAgent"></select></label>
         <label>Priority<select name="priority"><option>High</option><option selected>Medium</option><option>Low</option></select></label>
         <label>Deadline<input name="deadline" type="date" required></label>
+        <div class="wide"><p class="muted small" id="ideaHint"></p><div class="chips" id="taskIdeas"></div></div>
         <button class="primary">Assign task</button>
         <p class="error" id="taskError" role="alert"></p>
       </form>
       <div class="filters" role="group" aria-label="Filter tasks">
+        <label>Search<input type="search" id="fText" placeholder="Title, ID or result"></label>
         <label>Employee<select id="fAgent"></select></label>
         <label>Status<select id="fStatus"></select></label>
         <label>Priority<select id="fPriority"></select></label>
@@ -60,6 +66,15 @@
         <button id="fClear" type="button">Clear</button>
       </div>
       <div class="board" id="board"></div>
+    </section>
+
+    <section id="page-hiring" hidden>
+      <div class="head"><h1>Hiring</h1><div class="actions"><button class="primary" data-open="addCandidate">Add candidate</button><button data-open="addRole">Add open role</button></div></div>
+      <h2 class="first">Open roles</h2><div class="cards" id="roles"></div>
+      <h2>Candidates</h2>
+      <div class="filters" role="group" aria-label="Filter candidates"><label>Role<select id="hRole"></select></label><label>Stage<select id="hStage"></select></label></div>
+      <div class="tablebox" id="people"></div>
+      <p class="muted small note">Only initials are saved, because the Google Sheet can be opened by link. Emails and phone numbers are not stored.</p>
     </section>
 
     <section id="page-reports" hidden>
@@ -76,6 +91,7 @@
       </div>
       <h2>By employee</h2><div class="tablebox" id="employeeTable"></div>
       <h2>HR results</h2><div class="tally" id="kpis"></div>
+      <h2>Posts</h2><div class="tablebox" id="posts"></div>
       <h2>Candidates (our leads)</h2><p class="muted" id="pipeNote"></p><div class="tablebox" id="pipeline"></div>
     </section>
 
@@ -94,6 +110,28 @@
 </div>
 
 <dialog id="detail" aria-labelledby="dTitle"><div class="dhead"><h2 id="dTitle"></h2><button id="dClose">Close</button></div><div id="dBody"></div></dialog>
+<dialog id="addCandidate" aria-labelledby="acTitle"><div class="dhead"><h2 id="acTitle">Add candidate</h2><button type="button" data-close>Close</button></div>
+  <form data-hiring="candidate" class="grid2">
+    <label>Full name<input name="name" maxlength="80" required autocomplete="off"></label>
+    <label>Current company<input name="company" maxlength="80" autocomplete="off"></label>
+    <label>Source<select name="source"><option>LinkedIn</option><option>Referral</option><option>Job board</option><option>Company website</option><option>Email</option><option>Other</option></select></label>
+    <label>Location<input name="location" maxlength="80" autocomplete="off"></label>
+    <label>Years of experience<input name="years" type="number" min="0" max="60" step="1" required></label>
+    <label class="wide">Skills, separated by commas<input name="skills" required autocomplete="off" placeholder="python, sql, aws"></label>
+    <div class="wide"><p class="muted small">Skills our open roles ask for. Click to add.</p><div class="chips" id="skillChips"></div></div>
+    <button class="primary">Add and score</button><p class="error wide" role="alert"></p>
+  </form></dialog>
+<dialog id="addRole" aria-labelledby="arTitle"><div class="dhead"><h2 id="arTitle">Add open role</h2><button type="button" data-close>Close</button></div>
+  <form data-hiring="role" class="grid2">
+    <label>Job title<input name="title" maxlength="80" required autocomplete="off"></label>
+    <label>Location<input name="location" maxlength="80" required autocomplete="off"></label>
+    <label>Openings<input name="openings" type="number" min="1" max="100" step="1" value="1" required></label>
+    <label>Minimum years<input name="years" type="number" min="0" max="40" step="1" value="1" required></label>
+    <label class="wide">Required skills, separated by commas<input name="skills" required autocomplete="off"></label>
+    <label class="wide">Nice to have, separated by commas<input name="nice" autocomplete="off"></label>
+    <button class="primary">Add role and write job ad</button><p class="error wide" role="alert"></p>
+  </form></dialog>
+<div id="toast" role="status"></div>
 <script type="module" src="app.js"></script>
 </body>
 </html>

@@ -5,7 +5,7 @@ Do the steps in order. Never put a password or secret in the code, in chat or in
 ## 1. Google Sheet
 1. Open the Sheet **HR Agency Ledger**, then Extensions > Apps Script.
 2. Replace everything there with `apps-script/Code.gs` and save.
-3. Choose **setup** at the top, press Run and approve. New tabs appear: Ledger, Outputs, Chat. The old 4-column tab is kept as "Ledger (old 4 columns)" and its rows are copied over.
+3. Choose **setup** at the top, press Run and approve. New tabs appear: Ledger, Outputs, Chat, Hiring. The old 4-column tab is kept as "Ledger (old 4 columns)" and its rows are copied over.
 4. Deploy. First time: Deploy > New deployment > Web app > Execute as **Me** > Access **Anyone**. Updating: Deploy > Manage deployments > pencil > Version **New version** > Deploy. The URL stays the same.
 5. Find `WEBHOOK_SECRET` in Project Settings > Script properties. Optional: add `DASHBOARD_URL` there so the email links to the site.
 6. Share the Sheet as "Anyone with the link: Viewer". The secret is not in the Sheet.
@@ -40,8 +40,9 @@ Do the steps in order. Never put a password or secret in the code, in chat or in
 1. Terminal: `npm run selftest`, then `npm run run -- --force`, and the files in `data/out/`.
 2. The new Sheet rows and the email.
 3. The site: sign in, assign a task to the Project Manager and one to an employee, watch the statuses change, open a finished task.
-4. Reports: today and week, CSV and PDF.
-5. Chat: ask the six example questions, including the one that creates a task.
+4. Hiring: add a role and a candidate, and watch the candidate get a score.
+5. Reports: today and week, CSV and PDF. If you really posted a draft, open its task and add the link.
+6. Chat: ask the six example questions, including the one that creates a task.
 
 ## 5. Before submitting
 - [ ] Proposal and proof that the lecturer approved it

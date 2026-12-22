@@ -21,7 +21,7 @@ before(async () => {
   const s = await serveFake(fake); server = s.server;
   Object.assign(process.env, { AGENCY_DATA_DIR: path.join(tmp, 'data'), SHEET_WEBHOOK_URL: s.url, WEBHOOK_SECRET: 'test-secret-value', BOSS_USERNAME: 'boss', BOSS_PASSWORD: 'fixture-pass', SESSION_SECRET: 'fixture-session-secret' });
   delete process.env.ANTHROPIC_API_KEY;
-  api = Object.fromEntries(await Promise.all(['login', 'state', 'tasks', 'chat', 'report'].map(async (n) => [n, await import(`../api/${n}.mjs`)])));
+  api = Object.fromEntries(await Promise.all(['login', 'state', 'tasks', 'chat', 'report', 'hiring'].map(async (n) => [n, await import(`../api/${n}.mjs`)])));
   metrics = await import('../dashboard/metrics.js');
   cookie = (await call('login', { username: 'boss', password: 'fixture-pass' }, { c: '' })).headers.get('set-cookie').split(';')[0];
 });
@@ -100,6 +100,39 @@ test('the daily email covers completed, blocked and KPIs, and is not sent twice 
   assert.equal(m.to, 'owner@example.test'); assert.match(m.body, /COMPLETED TODAY\n- TASK-/); assert.match(m.body, /BLOCKED\n- TASK-/); assert.match(m.body, /posts=3; platform=LinkedIn/);
   fake.ctx.sendDailyBrief(); assert.equal(fake.emails.length, 1);
   assert.match(fakeAppsScript().ctx.buildBrief_([], '2026-12-22').text, /No tasks were recorded today/);
+});
+test('the Boss adds a candidate and a role, and the employees use them', async () => {
+  const bad = await call('hiring', { action: 'candidate', name: 'Zara Noor', source: 'LinkedIn', years: '', skills: 'python' });
+  assert.equal(bad.status, 400);
+  const role = await call('hiring', { action: 'role', title: 'Payroll Officer', location: 'Lahore', years: '1', openings: '1', skills: 'Excel, payroll', nice: '' });
+  assert.equal((await settle(role.task.id)).status, 'Completed');
+  assert.match((await call('tasks', null, { query: '?id=' + role.task.id })).output, /# Payroll Officer/);
+  const person = await call('hiring', { action: 'candidate', name: 'Zara Noor', company: 'Acme | "Ltd"', source: 'LinkedIn', years: '4', skills: 'excel, Payroll, zara@x.co', location: 'Lahore +92 300 1234567' });
+  assert.equal((await settle(person.task.id)).status, 'Completed');
+  const s = await call('state');
+  const row = s.pipeline.rows.find((r) => r.id === 'CAN-001');
+  assert.deepEqual([row.candidate, row.role, row.score, row.stage, row.source, row.company], ['Z. N.', 'REQ-201', 100, 'Shortlisted', 'LinkedIn', 'Acme Ltd']);
+  assert.ok(s.hiring.candidates.some((c) => c.id === 'CAN-001'));
+  assert.doesNotMatch(JSON.stringify([s, fake.ss.getSheetByName('Hiring').rows]), /Zara|Noor|x\.co|1234567|Aisha/);
+  const said = (await ask('How many leads were generated today? Give me the details.')).reply;
+  assert.match(said, /New leads added today: 1 \(Z\. N\. from LinkedIn\)/); assert.match(said, /Z\. N\. \(Acme Ltd\): REQ-201, score 100/);
+  for (const id of ['CAN-001', 'S-02', 'REQ-201']) assert.equal((await call('hiring', { action: 'remove', id })).status, 200);
+  const after = (await call('state')).hiring;
+  assert.equal(after.candidates.length, 3); assert.deepEqual(after.roles.map((r) => r.id), ['REQ-101', 'REQ-102']);
+  await call('hiring', { action: 'remove', id: 'REQ-101' });
+  assert.equal((await call('hiring', { action: 'remove', id: 'REQ-102' })).status, 400);
+});
+test('a post counts as published only after the Boss adds its link', async () => {
+  const t = (await call('state')).tasks.find((x) => x.kpis.startsWith('posts=3'));
+  const publish = (links) => call('tasks', { action: 'publish', id: t.id, links });
+  for (const links of ['', 'javascript:alert(1)', 'https://a.co/1 https://a.co/2 https://a.co/3 https://a.co/4']) assert.equal((await publish(links)).status, 400);
+  assert.equal((await publish('https://a.co/1?x=1&y=2;z\nhttps://a.co/2')).status, 200);
+  await publish('https://a.co/1?x=1&y=2;z\nhttps://a.co/2');
+  const { tasks } = await call('state');
+  assert.equal(metrics.summary(tasks).published, 2);
+  assert.deepEqual(metrics.postRows(tasks).find((p) => p.id === t.id).links, ['https://a.co/1?x=1&y=2;z', 'https://a.co/2']);
+  assert.equal(tasks.find((x) => x.id === t.id).result.match(/Published/g).length, 1);
+  assert.match((await ask('How many posts were published today, and on which platforms?')).reply, /Published today: 2 on LinkedIn/);
 });
 test('a wrong password locks after 8 tries', async () => {
   let r; for (let i = 0; i < 9; i++) r = await call('login', { username: 'boss', password: 'x' }, { c: '' });

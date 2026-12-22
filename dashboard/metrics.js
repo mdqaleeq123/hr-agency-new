@@ -73,7 +73,7 @@ export function summary(tasks, period = 'today', now = new Date()) {
   const done = completedIn(tasks, range(period, now));
   const count = (s) => tasks.filter((t) => t.status === s).length;
   return { completed: done.length, queued: count('Queued'), running: count('In Progress'), blocked: count('Blocked'),
-    overdue: tasks.filter((t) => isOverdue(t, now)).length, averageSeconds: averageSeconds(done), kpis: kpiTotals(done) };
+    overdue: tasks.filter((t) => isOverdue(t, now)).length, published: publishedIn(tasks, range(period, now)).reduce((n, p) => n + p.published, 0), averageSeconds: averageSeconds(done), kpis: kpiTotals(done) };
 }
 
 export function employeeReport(tasks, id, period = 'today', now = new Date()) {
@@ -97,3 +97,11 @@ export function postsByPlatform(tasks) {
   for (const t of tasks) { const k = parseKpis(t.kpis); if (Number(k.posts)) { const p = k.platform || 'Unspecified'; out[p] = (out[p] || 0) + Number(k.posts); } }
   return out;
 }
+
+/** One row per task that wrote post drafts. `published` counts the posts the Boss has put online. */
+export const postRows = (tasks) => tasks.filter((t) => t.status === 'Completed' && Number(parseKpis(t.kpis).posts)).map((t) => {
+  const k = parseKpis(t.kpis);
+  return { id: t.id, title: t.title, platform: k.platform || 'Unspecified', drafts: Number(k.posts), written: t.completedAt, published: Number(k.published) || 0, publishedAt: k.publishedAt || '', links: Number(k.published) ? t.result.match(/https?:\/\/\S+/g) || [] : [] };
+});
+export const publishedIn = (tasks, r) => postRows(tasks).filter((p) => p.published && inside(dayOf(p.publishedAt), r));
+export const waitingPosts = (tasks) => postRows(tasks).filter((p) => !p.published);

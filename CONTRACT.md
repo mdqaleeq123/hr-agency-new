@@ -13,7 +13,7 @@
 | 8 | compliance-auditor | Technical Auditor / Data Quality | data-and-bias-audit |
 
 ## Who writes what
-- The Google Sheet is the database. Tabs: `Ledger` (one row per task), `Outputs` (full work), `Chat` (history).
+- The Google Sheet is the database. Tabs: `Ledger` (one row per task), `Outputs` (full work), `Chat` (history), `Hiring` (candidates and roles added by the Boss).
 - Ledger columns: Task ID | Timestamp | Assigned By | Agent Name | Task Description | Priority | Status | Output / Result Link | Completion Time, then Task Title | Deadline | Started At | Blocked Reason | KPIs.
 - Only `apps-script/Code.gs` writes to the Sheet. The daily run and the dashboard call it with a secret.
 - Every number shown anywhere comes from `dashboard/metrics.js`.

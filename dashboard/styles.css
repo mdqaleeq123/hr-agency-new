@@ -48,3 +48,14 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);padding:14p
 @media (max-width:600px){.top{padding:10px 14px}nav{order:3;width:100%}nav a{padding:8px 10px}#app>main{padding:18px 14px 40px}.board,.assign{grid-template-columns:1fr}.hbar{grid-template-columns:120px 1fr 28px}dl{grid-template-columns:1fr;gap:0}dd{margin-bottom:10px}.msg{max-width:92%}}
 @media print{:root{--bg:#fff;--surface:#fff;--ink:#000;--muted:#444;--line:#bbb;--brand:#0d6b5a}.top,.noprint,.banner{display:none!important}#app>main{padding:0;max-width:none}.panel,.tablebox,tr{break-inside:avoid}i{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
 .ideas{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.ideas button{white-space:nowrap;flex:none}.talk{min-width:0}.channels{min-width:0}
+h2.first{margin-top:0}.small{font-size:13px}.note{margin-top:10px}.wide{grid-column:1/-1}
+.overview{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:26px;align-items:start}.overview .cards{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+.list{padding:6px}.item{display:grid;gap:3px;width:100%;justify-items:start;text-align:left;border:0;border-radius:6px;background:none;padding:10px}.item+.item{border-top:1px solid var(--line);border-radius:0}.item:hover{background:var(--bg)}.item b{font-weight:600;overflow-wrap:anywhere}.item small{color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+.card:has(.badge.run){border-color:var(--run)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.chips button{font-size:13px;min-height:32px;padding:4px 11px;border-radius:99px;background:var(--bg)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}.grid2>.primary{justify-self:start}
+.publish{display:grid;gap:8px;margin:0 0 18px;padding:14px;background:var(--bg);border-radius:8px}.publish button{justify-self:start}
+td a,dd a{color:var(--brand)}#people td button{min-height:32px;padding:3px 10px}#people small{white-space:nowrap}
+#toast{position:fixed;right:20px;bottom:20px;z-index:5;max-width:min(380px,calc(100vw - 40px));background:var(--ink);color:var(--surface);padding:12px 16px;border-radius:8px;white-space:pre-line}#toast:empty{display:none}
+@media (max-width:1000px){.overview{grid-template-columns:minmax(0,1fr)}}@media (max-width:600px){.grid2{grid-template-columns:1fr}nav{overflow-x:auto}}@media print{#toast{display:none}}
+@media (max-width:1000px){.overview{gap:12px}.overview aside{display:contents}.overview aside>:nth-child(-n+2){order:-1}}

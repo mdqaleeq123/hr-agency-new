@@ -22,7 +22,9 @@ GitHub Actions (weekdays)  -> scripts/run_all.mjs ------------> Google Sheet -> 
 | Chat bridge | `api/chat.mjs`, `lib/chat.mjs` |
 | Installed roster | `.installed.json` |
 
-The five dashboard modules are task assignment, task board, reports (charts, CSV, PDF), chat, and the team page.
+Pages: **Overview** (what needs the Boss, team cards, recent activity), **Tasks** (assign, search, filter, retry), **Hiring** (add candidates and open roles), **Reports** (charts, posts, candidates, CSV, PDF) and **Chat**.
+
+The project starts with 4 sample candidates and 2 sample roles. Add your own on the Hiring page and remove the samples there.
 
 ## Rules or AI model
 
@@ -48,7 +50,8 @@ Follow [docs/RUNBOOK.md](docs/RUNBOOK.md): Google Sheet, then Vercel, then GitHu
 
 ## Safety
 
-- Candidate data is fake sample data. Outside `data/`, names become initials and contact details are removed.
-- Posts and messages are only drafted. Nothing is published or sent to candidates.
+- The resumes in `data/` are fake samples. Outside `data/`, names become initials and contact details are removed.
+- For candidates added on the Hiring page, only initials, company, source, location, years and skills are saved.
+- Employees only write drafts. The Boss posts them and adds the links, and only then do they count as published.
 - The email goes only to the Google account that owns the Sheet.
 - To pause the daily run, add a file named `PAUSED`.

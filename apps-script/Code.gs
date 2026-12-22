@@ -7,6 +7,7 @@
  *   Ledger   one row per task (the 9 required columns first, then 5 extra ones)
  *   Outputs  the full text each employee produced, by Task ID
  *   Chat     saved chat history
+ *   Hiring   candidates and open roles added by the Boss (initials only, no contact details)
  *
  * Functions
  *   setup()          run ONCE after pasting this file. Creates the tabs, moves rows from the old
@@ -23,6 +24,7 @@ const TZ = 'Asia/Karachi';
 const LEDGER = 'Ledger';
 const OUTPUTS = 'Outputs';
 const CHAT = 'Chat';
+const HIRING = 'Hiring';
 
 const LEDGER_HEADERS = ['Task ID', 'Timestamp', 'Assigned By', 'Agent Name', 'Task Description', 'Priority', 'Status',
   'Output / Result Link', 'Completion Time', 'Task Title', 'Deadline', 'Started At', 'Blocked Reason', 'KPIs'];
@@ -30,6 +32,7 @@ const FIELDS = ['id', 'timestamp', 'assignedBy', 'agent', 'description', 'priori
   'result', 'completedAt', 'title', 'deadline', 'startedAt', 'blockedReason', 'kpis'];
 const OUTPUT_HEADERS = ['Task ID', 'Saved At', 'Output'];
 const CHAT_HEADERS = ['Timestamp', 'Channel', 'Sender', 'Message'];
+const HIRING_HEADERS = ['ID', 'Added At', 'Type', 'Status', 'Title', 'Details'];
 
 const AGENTS = ['hr-chief-of-staff', 'talent-sourcer', 'resume-parser', 'jd-outreach-writer',
   'pipeline-manager', 'onboarding-coordinator', 'hr-analyst', 'compliance-auditor'];
@@ -52,6 +55,7 @@ function setup() {
   const ledger = makeTab_(ss, LEDGER, LEDGER_HEADERS, [95, 200, 120, 180, 380, 80, 100, 380, 200, 240, 100, 200, 260, 200]);
   makeTab_(ss, OUTPUTS, OUTPUT_HEADERS, [95, 200, 700]);
   makeTab_(ss, CHAT, CHAT_HEADERS, [200, 160, 120, 700]);
+  makeTab_(ss, HIRING, HIRING_HEADERS, [95, 200, 100, 100, 220, 600]);
 
   if (ledger.getLastRow() === 1 && oldRows.length) {
     const moved = oldRows.map(function (r, i) {
@@ -98,7 +102,8 @@ function doPost(e) {
   const secret = PropertiesService.getScriptProperties().getProperty('WEBHOOK_SECRET');
   if (!secret || body.secret !== secret) return out_({ ok: false, error: 'unauthorized' });
 
-  const actions = { state: state_, create: create_, claim: claim_, finish: finish_, retry: retry_, record: record_, output: output_, chat: chat_, brief: brief_ };
+  const actions = { state: state_, create: create_, claim: claim_, finish: finish_, retry: retry_, record: record_, output: output_, chat: chat_, brief: brief_,
+    publish: publish_, add: add_, remove: remove_ };
   const fn = Object.prototype.hasOwnProperty.call(actions, body.action) ? actions[body.action] : null;
   if (!fn) return out_({ ok: false, error: 'unknown action' });
 
@@ -120,7 +125,7 @@ function state_() {
   const last = chat.getLastRow();
   const from = Math.max(2, last - 299);
   const rows = last > 1 ? chat.getRange(from, 1, last - from + 1, 4).getDisplayValues() : [];
-  return { tasks: tasks_(), chat: rows.map(function (r) { return { timestamp: r[0], channel: r[1], sender: r[2], message: r[3].trim() }; }) };
+  return { tasks: tasks_(), chat: rows.map(function (r) { return { timestamp: r[0], channel: r[1], sender: r[2], message: r[3].trim() }; }), hiring: hiring_() };
 }
 
 /** A new task from the Boss or the Project Manager. It starts as Queued. */
@@ -159,6 +164,41 @@ function retry_(b) {
   const note = String(b.note || '').trim();
   return { task: save_(found, { status: 'Queued', startedAt: '', completedAt: '', blockedReason: '', result: '',
     description: found.task.description + (note ? '\nBoss note: ' + note : '') }) };
+}
+
+/** The Boss posted a draft and gives the link. The caller works out the new KPIs and result text. */
+function publish_(b) {
+  const found = find_(b.id);
+  if (found.task.status !== 'Completed') throw new Error('only a completed task can be published');
+  return { task: save_(found, { kpis: b.kpis, result: b.result }) };
+}
+
+/** Candidates and open roles the Boss added. */
+function hiring_() {
+  const sh = tab_(HIRING);
+  const last = sh.getLastRow();
+  if (last < 2) return [];
+  return sh.getRange(2, 1, last - 1, 6).getDisplayValues().map(function (r) {
+    return { id: r[0].trim(), addedAt: r[1], type: r[2], status: r[3], title: r[4].trim(), data: JSON.parse(r[5] || '{}') };
+  });
+}
+
+function add_(b) {
+  const start = { Candidate: ['CAN-', 0], Role: ['REQ-', 200], Hidden: ['HID-', 0] }[b.type];
+  if (!start) throw new Error('unknown type');
+  const n = hiring_().filter(function (r) { return r.type === b.type; }).length + 1;
+  const row = { id: start[0] + ('000' + (start[1] + n)).slice(-3), addedAt: iso_(new Date()), type: b.type, status: 'Active', title: b.title, data: b.data || {} };
+  const sh = tab_(HIRING);
+  sh.getRange(sh.getLastRow() + 1, 1, 1, 6).setNumberFormat('@').setValues([[row.id, row.addedAt, row.type, row.status, row.title, JSON.stringify(row.data)].map(cell_)]);
+  return { row: row };
+}
+
+/** Marks a row as removed. The row stays in the sheet. */
+function remove_(b) {
+  const i = hiring_().map(function (r) { return r.id; }).indexOf(b.id);
+  if (i < 0) throw new Error('not found: ' + b.id);
+  tab_(HIRING).getRange(i + 2, 4, 1, 1).setValues([['Removed']]);
+  return {};
 }
 
 /** A scheduled routine that already ran: one finished row. Sending the same ref twice adds it once. */

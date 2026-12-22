@@ -46,7 +46,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add runlog.jsonl data/out briefs
+          git add runlog.jsonl briefs # not data/out: it can hold candidate details
           git diff --cached --quiet && exit 0
           git commit -m "Daily agency run"
           git push

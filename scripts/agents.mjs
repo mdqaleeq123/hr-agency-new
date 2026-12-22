@@ -23,7 +23,24 @@ const readJson = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
 const writeOut = (name, text) => fs.writeFileSync(path.join(OUT, name), text);
 const THIS_YEAR = new Date().getFullYear();
 
-const reqs = () => readJson(D('job_requisitions.json'));
+// Candidates and roles the Boss added on the website are saved here before the employees work (lib/hiring.mjs).
+const added = () => (fs.existsSync(D('hiring.json')) ? readJson(D('hiring.json')) : []);
+const active = (rows, type) => rows.filter((r) => r.type === type && r.status === 'Active');
+const hidden = (rows) => new Set(active(rows, 'Hidden').map((r) => r.title));
+
+/** Open roles: the sample ones, minus those the Boss removed, plus those the Boss added. */
+export function rolesFrom(rows) {
+  const gone = hidden(rows);
+  return [...readJson(D('job_requisitions.json')).filter((r) => !gone.has(r.id)).map((r) => ({ ...r, sample: true })), ...active(rows, 'Role').map((r) => ({ ...r.data, id: r.id, title: r.title }))];
+}
+/** Candidates: the sample resumes and the ones the Boss added. */
+export function candidatesFrom(rows) {
+  const gone = hidden(rows);
+  const files = fs.readdirSync(D('resumes')).filter((f) => f.endsWith('.txt')).sort();
+  const samples = files.map((f, i) => ({ id: `S-${String(i + 1).padStart(2, '0')}`, source: 'Resume folder', sample: true, ...parseResume(fs.readFileSync(D('resumes', f), 'utf8'), f) }));
+  return [...samples.filter((c) => !gone.has(c.id)), ...active(rows, 'Candidate').map((r) => ({ id: r.id, name: r.title, addedAt: r.addedAt, company: r.data.company, source: r.data.source, location: r.data.location, skills: r.data.skills, years_computed: r.data.years, years_claimed: null }))];
+}
+export const reqs = () => rolesFrom(added());
 const candidates = () => readJson(path.join(OUT, 'candidates.json'));
 
 // ---------- 2. Talent Sourcer (Lead Researcher) ----------
@@ -31,9 +48,9 @@ export function talentSourcer() {
   let md = '# Sourcing plan\n\n';
   for (const r of reqs()) {
     const must = r.required_skills.map((s) => `"${s}"`).join(' AND ');
-    const nice = r.nice_to_have.map((s) => `"${s}"`).join(' OR ');
+    const nice = r.nice_to_have.length ? ` AND (${r.nice_to_have.map((s) => `"${s}"`).join(' OR ')})` : '';
     md += `## ${r.id} - ${r.title} (${r.location}, ${r.openings} opening${r.openings > 1 ? 's' : ''})\n`;
-    md += `- Boolean string: \`("${r.title}" OR "${r.title.replace('Engineer', 'Developer')}") AND (${must}) AND (${nice})\`\n`;
+    md += `- Boolean string: \`("${r.title}" OR "${r.title.replace('Engineer', 'Developer')}") AND (${must})${nice}\`\n`;
     md += `- Channels: LinkedIn search (manual review), Rozee.pk, GitHub topic search, university alumni groups\n`;
     md += `- Target experience: ${r.min_years}+ years. Outreach cap: 25 prospects/week, all drafts held for human approval\n\n`;
   }
@@ -50,6 +67,7 @@ function parseResume(text, file) {
   const location = line(/Location:\s*(.+)/i);
   const skillsLine = line(/SKILLS\s*\n(.+)/i) || '';
   const skills = skillsLine.split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
+  const company = line(/EXPERIENCE\s*\n[^\n]*,\s*([^,(\n]+)\(/i) || '';
   const education = line(/EDUCATION\s*\n(.+)/i);
   let years = 0;
   for (const m of text.matchAll(/\((\d{4})\s*-\s*(Present|\d{4})\)/g)) {
@@ -57,13 +75,11 @@ function parseResume(text, file) {
     years += Math.max(0, end - Number(m[1]));
   }
   const claimed = Number((text.match(/(\d+)\s+years?\b/i) || [])[1]) || null;
-  return { name, email, phone, location, skills, education, years_computed: years, years_claimed: claimed, source_file: file };
+  return { name, email, phone, location, company, skills, education, years_computed: years, years_claimed: claimed, source_file: file };
 }
 
 export function resumeParser() {
-  const dir = D('resumes');
-  const files = fs.readdirSync(dir).filter((f) => f.endsWith('.txt'));
-  const parsed = files.map((f) => parseResume(fs.readFileSync(path.join(dir, f), 'utf8'), f));
+  const parsed = candidatesFrom(added());
   writeOut('candidates.json', JSON.stringify(parsed, null, 2));
   return { task: `Parsed ${parsed.length} resumes into structured candidate records`, status: 'ok' };
 }
@@ -74,7 +90,7 @@ export function jdWriter() {
     const jd = `# ${r.title}\n\n**Location:** ${r.location}  \n**Openings:** ${r.openings}\n\n` +
       `## About the role\nYou will join our team as a ${r.title} and work on problems that matter to our customers.\n\n` +
       `## What you bring\n${r.required_skills.map((s) => `- Hands-on experience with ${s}`).join('\n')}\n- ${r.min_years}+ years of relevant experience\n\n` +
-      `## Nice to have\n${r.nice_to_have.map((s) => `- ${s}`).join('\n')}\n\n` +
+      (r.nice_to_have.length ? `## Nice to have\n${r.nice_to_have.map((s) => `- ${s}`).join('\n')}\n\n` : '') +
       `## Equal opportunity\nWe welcome applicants of every background and evaluate all candidates on skills and experience.\n`;
     writeOut(`jd_${r.id}.md`, jd);
   }
@@ -92,16 +108,16 @@ export function scoreCandidate(c, r) {
   const req = r.required_skills.filter((s) => have.has(s));
   const nice = r.nice_to_have.filter((s) => have.has(s));
   const reqPct = req.length / r.required_skills.length;
-  const score = Math.round(reqPct * 70 + (nice.length / Math.max(1, r.nice_to_have.length)) * 20 + (c.years_computed >= r.min_years ? 10 : 0));
+  const score = Math.round(reqPct * 70 + (r.nice_to_have.length ? nice.length / r.nice_to_have.length : 1) * 20 + (c.years_computed >= r.min_years ? 10 : 0));
   return { score, missing: r.required_skills.filter((s) => !have.has(s)) };
 }
 
 export function pipelineManager() {
-  const rows = [['candidate', 'best_req', 'score', 'stage', 'missing_required_skills']];
+  const rows = [['candidate', 'best_req', 'score', 'stage', 'missing_required_skills', 'source', 'company', 'id']];
   for (const c of candidates()) {
     const best = reqs().map((r) => ({ r, ...scoreCandidate(c, r) })).sort((a, b) => b.score - a.score)[0];
     const stage = best.score >= 75 ? 'Shortlisted' : best.score >= 50 ? 'Screening' : 'Talent pool';
-    rows.push([c.name, best.r.id, best.score, stage, best.missing.join('; ')]);
+    rows.push([c.name, best.r.id, best.score, stage, best.missing.join('; '), c.source, c.company || '', c.id]);
   }
   fs.writeFileSync(path.join(OUT, 'pipeline.csv'), rows.map((r) => r.map((v) => `"${v}"`).join(',')).join('\n') + '\n');
   const counts = rows.slice(1).reduce((m, r) => ((m[r[3]] = (m[r[3]] || 0) + 1), m), {});
@@ -144,11 +160,11 @@ export function complianceAuditor() {
   const issues = [];
   const seen = new Map();
   for (const c of candidates()) {
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(c.email || '')) issues.push(`${c.name}: invalid or missing email`);
-    if (!c.phone) issues.push(`${c.name}: missing phone`);
+    if (!c.addedAt && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(c.email || '')) issues.push(`${c.name}: invalid or missing email`);
+    if (!c.addedAt && !c.phone) issues.push(`${c.name}: missing phone`);
     if (c.years_claimed && Math.abs(c.years_claimed - c.years_computed) >= 2)
       issues.push(`${c.name}: claims ${c.years_claimed} yrs but dates add up to ${c.years_computed} (verify at screening)`);
-    const key = (c.email || c.name).toLowerCase();
+    const key = (c.email || `${c.name} ${c.company} ${c.skills}`).toLowerCase();
     if (seen.has(key)) issues.push(`${c.name}: possible duplicate of ${seen.get(key)}`);
     seen.set(key, c.name);
   }

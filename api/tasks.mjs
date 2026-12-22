@@ -2,7 +2,7 @@ import { waitUntil } from '@vercel/functions';
 import { handler, json, BadRequest } from '../lib/http.mjs';
 import { getStore } from '../lib/store.mjs';
 import { work } from '../lib/engine.mjs';
-import { EMPLOYEES, PRIORITIES } from '../dashboard/metrics.js';
+import { EMPLOYEES, PRIORITIES, parseKpis, formatKpis, iso } from '../dashboard/metrics.js';
 
 const text = (v, max) => String(v ?? '').trim().slice(0, max);
 
@@ -16,6 +16,16 @@ export const GET = handler(async (request) => {
 export const POST = handler(async (request, body) => {
   const store = getStore();
   let task;
+  if (body.action === 'publish') {
+    const old = (await store.state()).tasks.find((t) => t.id === body.id);
+    const k = parseKpis(old?.kpis);
+    if (old?.status !== 'Completed' || !Number(k.posts)) throw new BadRequest('This task has no post drafts');
+    const links = [...new Set(text(body.links, 4000).split(/\s+/).filter(Boolean))];
+    if (!links.length || links.some((l) => !/^https?:\/\/[^\s"<>]+$/.test(l) || !URL.canParse(l))) throw new BadRequest('Paste the full link of each post, starting with https://');
+    if (links.length > Number(k.posts)) throw new BadRequest(`This task wrote ${k.posts} draft${k.posts === '1' ? '' : 's'}, so add up to ${k.posts} link${k.posts === '1' ? '' : 's'}`);
+    const base = old.result.replace(/ (Held for your approval, not published\.|Published \d+: .*)$/s, '');
+    return json({ task: await store.publish(old.id, formatKpis({ ...k, published: links.length, publishedAt: iso() }), `${base} Published ${links.length}: ${links.join(' ')}`) });
+  }
   if (body.action === 'retry') {
     if (!/^TASK-\d+$/.test(body.id || '')) throw new BadRequest('Unknown task');
     task = await store.retry(body.id, text(body.note, 1000));

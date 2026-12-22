@@ -13,6 +13,7 @@ import { sendBrief } from './daily_brief.mjs';
 import { runRoutine } from '../lib/employees.mjs';
 import { workQueue } from '../lib/engine.mjs';
 import { getStore } from '../lib/store.mjs';
+import { loadHiring } from '../lib/hiring.mjs';
 import { iso, today } from '../dashboard/metrics.js';
 
 const ORDER = ['resume-parser', 'talent-sourcer', 'jd-outreach-writer', 'pipeline-manager', 'onboarding-coordinator', 'hr-analyst', 'compliance-auditor'];
@@ -37,6 +38,7 @@ async function log(agent, r, startedAt) {
 }
 
 console.log('== HR Agency run ==');
+try { await loadHiring(getStore()); } catch (e) { console.error(`Could not read new candidates and roles: ${e.message}`); }
 for (const agent of ORDER) {
   if ((only && only !== agent) || (!force && done.has(agent))) continue;
   const startedAt = iso();
