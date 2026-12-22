@@ -31,7 +31,7 @@ before(async () => {
   const s = await serveFake(fake); server = s.server;
   Object.assign(process.env, { AGENCY_DATA_DIR: path.join(tmp, 'data'), SHEET_WEBHOOK_URL: s.url, WEBHOOK_SECRET: 'test-secret-value', BOSS_USERNAME: 'boss', BOSS_PASSWORD: 'fixture-pass', SESSION_SECRET: 'fixture-session-secret' });
   delete process.env.ANTHROPIC_API_KEY;
-  api = Object.fromEntries(await Promise.all(['login', 'state', 'tasks', 'chat', 'report', 'hiring'].map(async (n) => [n, await import(`../api/${n}.mjs`)])));
+  api = Object.fromEntries(await Promise.all(['login', 'state', 'tasks', 'chat', 'report', 'hiring', 'daily'].map(async (n) => [n, await import(`../api/${n}.mjs`)])));
   metrics = await import('../dashboard/metrics.js');
   cookie = (await call('login', { username: 'boss', password: 'fixture-pass' }, { c: '' })).headers.get('set-cookie').split(';')[0];
 });
@@ -144,6 +144,17 @@ test('live job search: page, chat, filters and sources that are down', async () 
   assert.equal((await settle((await call('tasks', { agent: 'talent-sourcer', title: 'Find astronaut jobs in Latvia', priority: 'Low', deadline: metrics.today() })).task.id)).status, 'Blocked');
   down = true; assert.match((await ask('Find nurse jobs')).reply, /Not reached: /); down = false;
   assert.match((await settle((await call('tasks', { agent: 'talent-sourcer', title: 'Make a sourcing plan for the open roles', priority: 'Low', deadline: metrics.today() })).task.id)).result, /sourcing plan/);
+});
+test('the daily run: every employee once, one email, even when it is called twice at the same time', async () => {
+  const { closed, dailyRun, TEAM } = await import('../lib/daily.mjs'); const { getStore } = await import('../lib/store.mjs');
+  assert.equal(closed('2026-12-22T17:30:00+05:00'), ''); assert.match(closed('2026-12-22T16:59:00+05:00'), /between/); assert.match(closed('2026-12-22T18:21:00+05:00'), /between/); assert.match(closed('2026-12-26T17:30:00+05:00'), /weekend/);
+  process.env.CRON_SECRET = 'cron-fixture'; assert.equal((await call('daily', null, { c: '' })).status, 401); delete process.env.CRON_SECRET;
+  const real = getStore(); let emails = 0; const store = { ...real, brief: async () => { emails++; return real.brief(); } };
+  const runs = await Promise.all([dailyRun(store), dailyRun(store)]); runs.push(await dailyRun(store));
+  assert.deepEqual(runs.map((r) => r.ran).sort(), [false, false, true]); assert.equal(emails, 1); assert.equal(runs.find((r) => r.ran).problems, 0);
+  const rows = (await call('state')).tasks.filter((t) => t.timestamp === `${metrics.today()}T17:00:00+05:00`);
+  assert.deepEqual(rows.map((t) => t.agent).sort(), [...TEAM, 'hr-chief-of-staff'].sort()); assert.ok(rows.every((t) => t.status === 'Completed'));
+  assert.ok((await call('state')).tasks.some((t) => t.assignedBy === 'Schedule' && t.description === 'Daily repeat of the last job search'));
 });
 test('a post counts as published only after the Boss adds its link', async () => {
   const t = (await call('state')).tasks.find((x) => x.kpis.startsWith('posts=3'));

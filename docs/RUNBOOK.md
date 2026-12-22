@@ -25,10 +25,10 @@ Do the steps in order. Never put a password or secret in the code, in chat or in
 
 2. Redeploy, open the site and sign in. Assign one task and check its row in the Sheet.
 
-## 3. GitHub Actions (daily run)
-1. Repository > Settings > Secrets and variables > Actions. Add `SHEET_WEBHOOK_URL` and `WEBHOOK_SECRET`.
-2. Actions > HR Agency daily run > Run workflow, with "force" ticked. The Sheet gets 8 new rows and the email arrives.
-3. After that it runs by itself every weekday at about 17:17 Karachi time. If it does not run, the Sheet still sends a report at about 18:30.
+## 3. Daily run
+Nothing to set up. Vercel starts it every weekday between 17:00 and 18:00 Karachi time, with the settings from step 2. The Sheet gets a row for each of the 8 employees and the email arrives. If it does not run, the Sheet still sends a report at about 18:30.
+To check it: Vercel > Settings > Cron Jobs, and Logs for `/api/daily`.
+Backup by hand: add `SHEET_WEBHOOK_URL` and `WEBHOOK_SECRET` as GitHub Actions secrets, then Actions > HR Agency daily run > Run workflow.
 
 ## Job search
 

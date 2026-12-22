@@ -8,7 +8,7 @@ Built on the folder format of [markfulton/ai-employees](https://github.com/markf
 
 ```
 Boss -> dashboard (Vercel) -> api/ -> employee does the work -> Google Sheet
-GitHub Actions (weekdays)  -> scripts/run_all.mjs ------------> Google Sheet -> daily email
+Vercel cron (weekdays)     -> api/daily.mjs -----------------> Google Sheet -> daily email
                     dashboard, reports, chat and email all read the same Sheet
 ```
 
@@ -46,7 +46,7 @@ Without the Sheet settings, tasks are kept in `data/local-ledger.json`.
 
 ## Put it online
 
-Follow [docs/RUNBOOK.md](docs/RUNBOOK.md): Google Sheet, then Vercel, then GitHub Actions.
+Follow [docs/RUNBOOK.md](docs/RUNBOOK.md): Google Sheet, then Vercel. Vercel also starts the daily run.
 
 ## Safety
 

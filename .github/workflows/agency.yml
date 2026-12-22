@@ -1,8 +1,7 @@
 name: HR Agency daily run
 
 on:
-  schedule:
-    - cron: '17 12 * * 1-5' # 17:17 Asia/Karachi, Monday to Friday
+  # Vercel starts the daily run (see vercel.json). This is a backup that is started by hand.
   workflow_dispatch:
     inputs:
       force:

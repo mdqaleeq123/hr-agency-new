@@ -11,7 +11,7 @@ import { iso, today } from '../dashboard/metrics.js';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const LOG = process.env.RUNLOG || path.join(ROOT, 'runlog.jsonl');
 const STATUSES = new Set(['ok', 'partial', 'failed']);
-const TITLES = { 'hr-chief-of-staff': 'Daily audit and report', 'talent-sourcer': 'Daily sourcing plan', 'resume-parser': 'Daily resume intake', 'jd-outreach-writer': 'Daily job descriptions and outreach drafts',
+export const TITLES = { 'hr-chief-of-staff': 'Daily audit and report', 'talent-sourcer': 'Daily sourcing plan', 'resume-parser': 'Daily resume intake', 'jd-outreach-writer': 'Daily job descriptions and outreach drafts',
   'pipeline-manager': 'Daily pipeline update', 'onboarding-coordinator': 'Daily onboarding plans', 'hr-analyst': 'Daily hiring metrics', 'compliance-auditor': 'Daily data and bias audit' };
 
 // Refuse records that carry secrets or candidate contact details.
