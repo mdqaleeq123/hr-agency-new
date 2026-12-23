@@ -62,6 +62,23 @@ export function showOffice(states, clock) {
   }, { rootMargin: '200px' }).observe(box);
 }
 
+// ---------- The welcome page after the login ----------
+/** Gets the 3D file ready while somebody types the password. */
+export const prepareHello = () => { if (!still()) import('./office.js').catch(() => {}); };
+/** Shows the waving Boss for 5 seconds. It ends by itself, with Skip or with Escape. Without 3D only the words are shown. */
+export async function welcome() {
+  const page = document.getElementById('hello'); const words = `Hello, ${page.dataset.name}`; const text = document.getElementById('helloText'); const app = document.getElementById('app'); const skip = document.getElementById('helloSkip');
+  text.textContent = ''; document.getElementById('helloSaid').textContent = words; page.className = 'hellopage'; page.hidden = false; app.inert = true; skip.focus();
+  let figure; let timers = []; const later = (ms, f) => timers.push(setTimeout(f, ms));
+  await new Promise((done) => {
+    const key = (e) => { if (e.key === 'Escape') end(); }; const end = () => { document.removeEventListener('keydown', key); timers.forEach(clearTimeout); done(); }; skip.onclick = end; document.addEventListener('keydown', key);
+    let begun = false; const begin = () => { if (begun) return; begun = true; page.classList.add('greets'); if (still()) text.textContent = words; else [...words].forEach((_, i) => later(900 + i * 75, () => { text.textContent = words.slice(0, i + 1); })); later(still() ? 2500 : 5000, end); };
+    later(3000, begin); // a slow internet line does not keep anybody waiting
+    import('./office.js').then(({ hello }) => { if (!page.hidden && !begun) figure = hello(document.getElementById('helloFigure'), { still: still(), onReady: begin }); }).catch(begin);
+  });
+  app.inert = false; page.classList.add('bye'); setTimeout(() => { page.hidden = true; figure?.stop(); }, still() ? 0 : 650);
+}
+
 // ---------- Pages and numbers ----------
 const ends = new WeakMap();
 /** Plays the entrance of a page or of a part of it. */

@@ -3,7 +3,7 @@
 import { titleHtml } from './doc.js';
 import { EMPLOYEES, nameOf, isOpen, employeeReport, completedIn, range, duration, today, addDays, plural } from './metrics.js';
 import { $, S, PM, EMPTY, CAN, FILTERS, option, put, clock, needs, setupTasks, taskHtml, personHtml, reportRows, kpiText, periodText, team, tasks, hiring, jobs, reports, chat } from './pages.js';
-import { teamMap, enter, count, glide, startMotion, reveal, confetti } from './motion.js';
+import { teamMap, enter, count, glide, startMotion, reveal, confetti, welcome, prepareHello } from './motion.js';
 
 const PAGES = { team, tasks, hiring, jobs, reports, chat }; const TITLES = { team: 'Overview', tasks: 'Tasks', hiring: 'Hiring', jobs: 'Jobs', reports: 'Reports', chat: 'Chat' };
 let timer; let turn = 0; let ready = false; let misses = 0; let hurry = 0; let shown = ''; // turn: only the newest request may change the page
@@ -20,11 +20,11 @@ async function api(path, body) {
 // ---------- Login ----------
 function showLogin(text = '') {
   turn++; clearTimeout(timer); ready = false; shown = ''; document.querySelectorAll('dialog[open]').forEach((d) => d.close());
-  $('app').hidden = true; $('loading').hidden = true; $('login').hidden = false; $('loginError').textContent = text; document.title = 'HR Agency | Boss Command Center'; $('loginForm').username.focus();
+  $('app').hidden = true; $('loading').hidden = true; $('login').hidden = false; $('loginError').textContent = text; document.title = 'HR Agency | Boss Command Center'; $('loginForm').username.focus(); prepareHello();
 }
 $('loginForm').onsubmit = async (e) => {
   e.preventDefault(); const f = e.target; const b = f.querySelector('button'); b.disabled = true; b.textContent = 'Signing in'; $('loginError').textContent = '';
-  try { await api('login', { username: f.username.value, password: f.password.value }); f.reset(); f.password.type = 'password'; await refresh(); if (ready && location.hash.includes('?')) route(false); else if (ready) $('main').querySelector('section:not([hidden]) h1')?.focus(); } catch (err) { $('loginError').textContent = err.message; } finally { b.disabled = false; b.textContent = 'Sign in'; }
+  try { await api('login', { username: f.username.value, password: f.password.value }); f.reset(); f.password.type = 'password'; const greeting = welcome(); await refresh(); await greeting; if (ready) enter($('page-' + page())); if (ready && location.hash.includes('?')) route(false); else if (ready) $('main').querySelector('section:not([hidden]) h1')?.focus(); } catch (err) { $('loginError').textContent = err.message; } finally { b.disabled = false; b.textContent = 'Sign in'; }
 };
 $('showPassword').onchange = (e) => { $('loginForm').password.type = e.target.checked ? 'text' : 'password'; };
 

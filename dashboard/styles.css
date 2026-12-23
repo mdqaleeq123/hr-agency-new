@@ -41,7 +41,7 @@
 [hidden] { display: none !important }
 html { -webkit-text-size-adjust: 100%; background: var(--page) }
 body { margin: 0; color: var(--ink); font: 15px/1.5 "IBM Plex Sans", system-ui, sans-serif }
-body::before { content: ""; position: fixed; inset: -25%; z-index: -1; pointer-events: none; background: radial-gradient(38% 34% at 72% 22%, light-dark(rgb(43 190 156 / .2), rgb(43 190 156 / .13)), transparent), radial-gradient(34% 32% at 34% 80%, light-dark(rgb(255 150 100 / .17), rgb(255 122 89 / .08)), transparent), radial-gradient(30% 30% at 84% 82%, light-dark(rgb(110 150 255 / .15), rgb(110 130 255 / .1)), transparent) }
+body::before, .hellopage::before { content: ""; position: fixed; inset: -25%; z-index: -1; pointer-events: none; background: radial-gradient(38% 34% at 72% 22%, light-dark(rgb(43 190 156 / .2), rgb(43 190 156 / .13)), transparent), radial-gradient(34% 32% at 34% 80%, light-dark(rgb(255 150 100 / .17), rgb(255 122 89 / .08)), transparent), radial-gradient(30% 30% at 84% 82%, light-dark(rgb(110 150 255 / .15), rgb(110 130 255 / .1)), transparent) }
 h1, h2, h3, h4, h5, h6, p, figure, dl, dd, ul, ol { margin: 0 }
 h1, h2, h3, h4, h5, h6 { font-family: var(--head); line-height: 1.2; font-weight: 600 }
 h1 { font-size: 27px; font-weight: 800; letter-spacing: -.01em; outline: 0 }
@@ -107,6 +107,17 @@ legend { padding: 0 0 5px; font-size: 13.5px; color: var(--muted) }
 .login .mark { width: 46px; height: 46px; padding: 8px 8px 6px; border-radius: 11px; background: var(--brand); color: var(--on-brand) }
 .login h1 { margin-bottom: -13px }
 .login .primary { min-height: 44px }
+
+/* ---------- The welcome page after the login ---------- */
+.hellopage { --size: min(340px, 50vh, 82vw); position: fixed; inset: 0; z-index: 50; display: grid; place-content: center; justify-items: center; overflow: hidden; background: var(--page); color: var(--ink); text-align: center }
+#app[inert] { visibility: hidden } /* the dashboard is not seen before the greeting ends */
+.portrait { position: relative; width: var(--size); height: var(--size) }
+.portrait::before { content: ""; position: absolute; left: 10%; bottom: 0; width: 80%; aspect-ratio: 1; border-radius: 50%; background: var(--tint) }
+.figure { position: absolute; inset: 0; -webkit-mask: linear-gradient(#000 60%, transparent 0), radial-gradient(circle calc(var(--size) * .4) at 50% 60%, #000 99%, transparent); mask: linear-gradient(#000 60%, transparent 0), radial-gradient(circle calc(var(--size) * .4) at 50% 60%, #000 99%, transparent) }
+.bubble { position: absolute; left: 74%; top: 6%; padding: 7px 14px; border-radius: 16px 16px 16px 4px; background: var(--brand); color: var(--on-brand); font: 700 16px var(--head); white-space: nowrap; opacity: 0 }
+.hellopage.greets .bubble { opacity: 1 }
+.hellopage h1 { min-height: 1.2em; margin-top: 22px; font-size: clamp(24px, 4.4vh, 34px) }
+.helloskip { position: absolute; right: 20px; bottom: 20px; border-color: transparent; background: none; color: var(--muted) }
 
 /* ---------- Frame: menu on the left, page on the right ---------- */
 .app { display: grid; grid-template-columns: 212px minmax(0, 1fr); min-height: 100vh }
