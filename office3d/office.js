@@ -131,7 +131,7 @@ function room(sky) {
   // Boards on the walls
   const text = (w, h, draw, x, y, z, r = 0) => put(s, geo(PlaneGeometry, w, h), new MeshStandardMaterial({ map: picture(Math.round(w * 300), Math.round(h * 300), draw), roughness: 0.9 }), x, y, z, { r: [0, r, 0], shadow: false });
   box(s, 2.75, 1.35, 0.06, '#0b3b33', -4.35, 1.95, BACK + 0.03);
-  text(2.6, 1.2, (c, w, h) => { c.fillStyle = '#0d5a4c'; c.fillRect(0, 0, w, h); c.fillStyle = '#f0f8f5'; c.textAlign = 'center'; c.font = '800 128px "Bricolage Grotesque", sans-serif'; c.fillText('HR Agency', w / 2, h * 0.52); c.font = '500 50px "IBM Plex Sans", sans-serif'; c.fillStyle = '#8fe0c8'; c.fillText('8 employees, 1 boss', w / 2, h * 0.77); }, -4.35, 1.95, BACK + 0.065);
+  text(2.6, 1.2, (c, w, h) => { c.fillStyle = '#0d5a4c'; c.fillRect(0, 0, w, h); c.fillStyle = '#f0f8f5'; c.textAlign = 'center'; c.font = '800 128px "Bricolage Grotesque", sans-serif'; c.fillText('HR Agency', w / 2, h * 0.52); c.font = '500 50px "IBM Plex Sans", sans-serif'; c.fillStyle = '#8fe0c8'; c.fillText('8 employees + Abdul', w / 2, h * 0.77); }, -4.35, 1.95, BACK + 0.065);
   box(s, 0.05, 1.3, 2.3, '#ffffff', LEFT + 0.03, 1.95, 1.3);
   text(2.15, 1.15, (c, w, h) => { c.fillStyle = '#fbfdfc'; c.fillRect(0, 0, w, h); ['To do', 'Doing', 'Done'].forEach((n, i) => { c.fillStyle = '#33464a'; c.font = '600 40px "IBM Plex Sans", sans-serif'; c.fillText(n, 34 + (i * w) / 3, 56); for (let k = 0; k < 2 + i; k++) { c.fillStyle = PEOPLE[(i * 3 + k) % 8].glow; c.fillRect(30 + (i * w) / 3, 80 + k * 62, w / 3 - 60, 48); } }); }, LEFT + 0.065, 1.95, 1.3, Math.PI / 2);
   return bake(s);

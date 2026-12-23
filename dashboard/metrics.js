@@ -14,6 +14,8 @@ export const EMPLOYEES = [
   { id: 'hr-analyst', name: 'HR Analyst', short: 'HA', role: 'Hiring numbers, and what to do about them', schedule: 'Weekdays', alias: /hr analyst|performance analyst|analyst/i },
   { id: 'compliance-auditor', name: 'Compliance Auditor', short: 'CA', role: 'Checks the data and the wording of job ads', schedule: 'Weekdays', alias: /compliance auditor|technical auditor|auditor|compliance/i },
 ];
+/** Who gave the task, as shown to people. The Google Sheet keeps the word "Boss". */
+export const giverOf = (t) => (t.assignedBy === 'Boss' ? 'Abdul' : t.assignedBy);
 export const nameOf = (id) => EMPLOYEES.find((e) => e.id === id)?.name || id;
 /** The employees named in a text, in that order. A full name wins over a loose word such as "onboarding". */
 export function findEmployees(text) {

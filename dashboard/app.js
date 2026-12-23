@@ -1,7 +1,7 @@
 // The Boss Command Center in the browser: login, loading the live data, and what every button does.
 // pages.js draws the pages. metrics.js calculates every number.
 import { titleHtml } from './doc.js';
-import { EMPLOYEES, nameOf, isOpen, employeeReport, completedIn, range, duration, today, addDays, plural } from './metrics.js';
+import { EMPLOYEES, nameOf, giverOf, isOpen, employeeReport, completedIn, range, duration, today, addDays, plural } from './metrics.js';
 import { $, S, PM, EMPTY, CAN, FILTERS, option, put, clock, needs, setupTasks, taskHtml, personHtml, reportRows, kpiText, periodText, team, tasks, hiring, jobs, reports, chat } from './pages.js';
 import { teamMap, enter, count, glide, startMotion, reveal, confetti, welcome, prepareHello } from './motion.js';
 
@@ -20,7 +20,7 @@ async function api(path, body) {
 // ---------- Login ----------
 function showLogin(text = '') {
   turn++; clearTimeout(timer); ready = false; shown = ''; document.querySelectorAll('dialog[open]').forEach((d) => d.close());
-  $('app').hidden = true; $('loading').hidden = true; $('login').hidden = false; $('loginError').textContent = text; document.title = 'HR Agency | Boss Command Center'; $('loginForm').username.focus(); prepareHello();
+  $('app').hidden = true; $('loading').hidden = true; $('login').hidden = false; $('loginError').textContent = text; document.title = "HR Agency | Abdul's Command Center"; $('loginForm').username.focus(); prepareHello();
 }
 $('loginForm').onsubmit = async (e) => {
   e.preventDefault(); const f = e.target; const b = f.querySelector('button'); b.disabled = true; b.textContent = 'Signing in'; $('loginError').textContent = '';
@@ -172,7 +172,7 @@ const actions = {
     const now = S.back ? new Date(`${addDays(today(), -S.back * (S.period === 'week' ? 7 : 1))}T12:00:00Z`) : new Date();
     const lines = [['HR Agency report', periodText()], [], ['Employee', 'Completed', 'Pending now', 'Blocked now', 'Average time', 'KPIs'], ...reportRows().map((r) => [r.name, r.completed, r.pending, r.blocked, duration(r.averageSeconds), kpiText(r.kpis)]), [],
       ['Task ID', 'Assigned', 'Assigned by', 'Employee', 'Title', 'Priority', 'Deadline', 'Status', 'Completed', 'Result', 'Blocked reason'],
-      ...S.tasks.filter((t) => isOpen(t) || t.status === 'Blocked' || completedIn([t], range(S.period, now)).length).map((t) => [t.id, t.timestamp, t.assignedBy, nameOf(t.agent), t.title, t.priority, t.deadline, t.status, t.completedAt, t.result, t.blockedReason])];
+      ...S.tasks.filter((t) => isOpen(t) || t.status === 'Blocked' || completedIn([t], range(S.period, now)).length).map((t) => [t.id, t.timestamp, giverOf(t), nameOf(t.agent), t.title, t.priority, t.deadline, t.status, t.completedAt, t.result, t.blockedReason])];
     download(`hr-agency-${S.period === 'today' ? range('today', now)[0] : S.period}.csv`, 'text/csv', '\ufeff' + lines.map((l) => l.map(csvCell).join(',')).join('\r\n'));
   },
   email: async () => { toast('Sending the report of today'); await api('report', {}); toast('The report of today is on its way to the owner of the Google Sheet'); },
