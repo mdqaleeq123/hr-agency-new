@@ -2,6 +2,7 @@
 import { EMPLOYEES, STATUSES, PRIORITIES, KPIS, TZ, nameOf, summary, employeeReport, dailyCompleted, completedIn, range, postRows, waitingPosts, toRead, isOpen, isOverdue, isStuck, duration, averageSeconds, dayOf, dayText, today, addDays, workdayBefore, newest, lastRun, nextRun, story, plural } from './metrics.js';
 import { esc, inline, titleHtml, toHtml } from './doc.js';
 import { columns, bars, spark, split } from './charts.js';
+import { teamMap, tone, count, numbersIn } from './motion.js';
 
 export const PM = 'hr-chief-of-staff';
 export const EMPTY = { tasks: [], chat: [], pipeline: { rows: [] }, jobs: { rows: [] }, hiring: { candidates: [], roles: [], hires: [] } };
@@ -15,8 +16,9 @@ const keyOf = (el) => (el?.dataset?.do ? `${el.dataset.do} ${el.dataset.id || ''
 export function put(id, html) {
   if (drawn.get(id) === html) return;
   drawn.set(id, html);
-  const box = $(id); const key = box.contains(document.activeElement) ? keyOf(document.activeElement) : '';
+  const box = $(id); const key = box.contains(document.activeElement) ? keyOf(document.activeElement) : ''; const old = numbersIn(box).map((el) => el.textContent);
   box.innerHTML = html;
+  if (box.closest('main')) count(box, old);
   for (const el of box.querySelectorAll('[data-h], [data-w], [data-b]')) { const { h, w, b } = el.dataset; if (h) el.style.height = h + '%'; if (w) el.style.width = w + '%'; if (b) el.style.bottom = b + '%'; }
   if (key) [...box.querySelectorAll('[data-do]')].find((el) => keyOf(el) === key)?.focus();
 }
@@ -63,9 +65,13 @@ function log() {
 }
 const DID = { Completed: 'finished', 'In Progress': 'is working on', Blocked: 'is blocked on', Queued: 'was given' };
 
+let map;
 export function team() {
   const s = summary(S.tasks); const run = lastRun(S.tasks); const before = workdayBefore(today()); const next = nextRun(new Date(), S.tasks);
   const ran = run && dayOf(run.timestamp) === today();
+  const working = new Set(S.tasks.filter((t) => t.status === 'In Progress' && !halted(t)).map((t) => t.agent)); const hour = +CLOCK.format(new Date()).slice(0, 2);
+  map ||= teamMap($('teamMap'), true); map(working);
+  $('greeting').textContent = `Good ${hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening'}, Boss`; put('teamNow', `<i class="now-dot${working.size ? ' on' : ''}"></i>${working.size ? `${working.size} of ${EMPLOYEES.length} working now` : `All ${EMPLOYEES.length} employees are ready`}`);
   $('todayNote').textContent = `${dayText(today(), true)}. ` + (ran && halted(run) ? 'The daily run of today was interrupted. Open the task of the Project Manager and press Start again.' : ran && run.status === 'Completed' ? `The daily run finished at ${clock(run.completedAt)}. The next one is ${dayName(dayOf(next))} after ${clock(next)}.` : ran ? 'The daily run is working now.' : `The next daily run is ${dayName(dayOf(next))} after ${clock(next)}.`);
   const { candidates, roles } = S.hiring; const best = S.pipeline.rows.filter((r) => r.stage === 'Shortlisted' && candidates.some((c) => c.id === r.id)).length;
   put('tiles', [
@@ -81,7 +87,7 @@ export function team() {
   put('cards', EMPLOYEES.map((e) => {
     const r = employeeReport(S.tasks, e.id); const busy = r.active ? 'Working' : r.next && !halted(r.next) ? 'Starting' : '';
     const now = r.current ? `Working on: ${r.current.title}` : r.next ? `Next: ${r.next.title}` : r.last ? `Last: ${r.last.title}, ${at(r.last.completedAt)}` : 'No tasks yet';
-    return `<article class="member${e.id === PM ? ' lead' : ''}${r.active ? ' busy' : ''}"><span class="avatar" aria-hidden="true">${e.short}</span><h3>${button('person', e.id, esc(e.name), 'class="text"')}</h3><span class="badge state ${r.active ? 'run' : ''}">${r.active ? 'Active' : 'Idle'}</span>
+    return `<article class="member ${tone(e.id)}${e.id === PM ? ' lead' : ''}${r.active ? ' busy' : ''}"><span class="avatar" aria-hidden="true">${e.short}</span><h3>${button('person', e.id, esc(e.name), 'class="text"')}</h3><span class="badge state ${r.active ? 'run' : ''}">${r.active ? 'Active' : 'Idle'}</span>
       <p class="role">${esc(e.role)}</p><p class="now">${titleHtml(now)}</p>
       <div class="end"><span>${r.outputsToday} done today${r.blocked ? `, <span class="late">${r.blocked} blocked</span>` : ''}</span>${button('chat', e.id, 'Chat', `class="mini" aria-label="Chat with the ${esc(e.name)}"`)}${button('run', e.id, busy || 'Run', `class="mini" title="${esc(CAN[e.id][0])}" aria-label="Run the ${esc(e.name)}: ${esc(CAN[e.id][0])}"${busy ? ' disabled' : ''}`)}</div></article>`;
   }).join(''));
@@ -106,7 +112,7 @@ export function setupTasks() {
   $('taskAgent').innerHTML = people; $('fAgent').innerHTML = option('', 'All') + people;
   $('fStatus').innerHTML = option('', 'All') + STATUSES.map((s) => option(s)).join(''); $('fPriority').innerHTML = option('', 'All') + PRIORITIES.map((s) => option(s)).join('');
 }
-const card = (t) => `<button type="button" class="task${t.status === 'In Progress' ? ' moving' : ''}" data-do="task" data-id="${esc(t.id)}"><b>${titleHtml(t.title)}</b><small>${esc(nameOf(t.agent))}${t.priority === 'Medium' ? '' : `, ${esc(t.priority.toLowerCase())} priority`}</small>${t.status === 'Blocked' ? `<small class="clamp">${esc(t.blockedReason)}</small>` : ''}<small>${[esc(t.id), t.status === 'Completed' ? clock(t.completedAt) : due(t)].filter(Boolean).join(', ')}</small></button>`;
+const card = (t) => `<button type="button" class="task ${tone(t.agent)}${t.status === 'In Progress' ? ' moving' : ''}" data-do="task" data-id="${esc(t.id)}"><b>${titleHtml(t.title)}</b><small class="who">${esc(nameOf(t.agent))}${t.priority === 'Medium' ? '' : `, ${esc(t.priority.toLowerCase())} priority`}</small>${t.status === 'Blocked' ? `<small class="clamp">${esc(t.blockedReason)}</small>` : ''}<small>${[esc(t.id), t.status === 'Completed' ? clock(t.completedAt) : due(t)].filter(Boolean).join(', ')}</small></button>`;
 
 export function tasks() {
   const f = Object.fromEntries(Object.entries(FILTERS).map(([k, id]) => [k, $(id).value])); const words = f.text.trim().toLowerCase(); const used = Object.values(f).some((v) => v.trim());
@@ -160,9 +166,9 @@ export function hiring() {
   const people = candidates.map((c) => { const s = score.get(c.id); return { ...c, role: s?.role || '', score: s?.score, stage: s?.stage || 'Not scored yet', missing: s?.missing || '-' }; }).sort((a, b) => (b.score ?? -1) - (a.score ?? -1));
   const samples = [plural(roles.filter((r) => r.sample).length, 'role'), plural(candidates.filter((c) => c.sample).length, 'candidate'), plural(hires.filter((h) => h.sample).length, 'new hire')].filter((x) => !x.startsWith('0 '));
   put('samples', samples.length ? `<div class="notice"><p><b>Sample data is still here:</b> ${samples.join(', ')}. It is only for trying the site. Remove it before you hand in the project, and add your own.</p>${button('samples', 'off', 'Remove all samples')}</div>` : '');
-  put('roles', roles.map((r) => {
+  put('roles', roles.map((r, i) => {
     const fit = people.filter((p) => p.role === r.id && p.stage === 'Shortlisted').length; const hired = hires.filter((h) => h.req === r.id).length;
-    return `<article class="panel vacancy"><div><h3>${esc(r.title)}</h3><p class="muted small">${esc(r.id)}${r.sample ? ', sample' : ''}</p></div><p>${esc(r.location)}<br>${r.years ? `${r.years}+ years` : 'No experience needed'}, ${plural(r.openings, 'opening')}${r.pay ? `<br>${esc(r.pay)}` : ''}</p>
+    return `<article class="panel vacancy a${(i % 8) + 1}"><div><h3>${esc(r.title)}</h3><p class="muted small">${esc(r.id)}${r.sample ? ', sample' : ''}</p></div><p>${esc(r.location)}<br>${r.years ? `${r.years}+ years` : 'No experience needed'}, ${plural(r.openings, 'opening')}${r.pay ? `<br>${esc(r.pay)}` : ''}</p>
       <div class="tags">${r.skills.map((x) => `<span class="tag">${esc(x)}</span>`).join('')}${r.nice.map((x) => `<span class="tag plus">${esc(x)}</span>`).join('')}</div>
       <div class="end"><span>${fit} shortlisted${hired ? `, ${hired} hired` : ''}</span><button type="button" class="mini" data-do="doc" data-agent="jd-outreach-writer" data-title="Write the job ad for ${esc(r.title)} (${esc(r.id)})">Job ad</button>${button('remove', r.id, 'Remove', `class="mini" data-name="${esc(r.title)}"`)}</div></article>`;
   }).join('') || `<div class="panel">${none('No open roles', 'Add one here, or press "Hire for this" next to a job on the Jobs page.', button('add', 'addRole', 'Add open role'))}</div>`);
@@ -185,7 +191,7 @@ export function jobs() {
   const j = S.jobs; const search = S.tasks.filter((t) => t.agent === 'talent-sourcer' && /\bjobs?\b/i.test(t.title)).at(-1); const busy = search && isOpen(search);
   const lost = search?.status === 'Blocked' && newest(search.timestamp, j.updated) < 0;
   $('jobForm').querySelector('button').disabled = Boolean(busy);
-  put('jobNote', busy ? `The Talent Sourcer is searching now: ${esc(search.title)}. This takes a few seconds.` : lost ? `<span class="late">${esc(search.blockedReason)}</span> ${button('task', search.id, 'Open the task', 'class="go"')}${j.rows.length ? ' The list below is from the search before.' : ''}` : j.taskId ? `${esc(j.result)} <span class="muted">Searched ${esc(at(j.updated))}, ${button('task', j.taskId, esc(j.taskId), 'class="go"')}.</span>` : '');
+  put('jobNote', busy ? `<span class="radar" aria-hidden="true"></span>The Talent Sourcer is searching now: ${esc(search.title)}. This takes a few seconds.` : lost ? `<span class="late">${esc(search.blockedReason)}</span> ${button('task', search.id, 'Open the task', 'class="go"')}${j.rows.length ? ' The list below is from the search before.' : ''}` : j.taskId ? `${esc(j.result)} <span class="muted">Searched ${esc(at(j.updated))}, ${button('task', j.taskId, esc(j.taskId), 'class="go"')}.</span>` : '');
   $('jobTools').hidden = !j.rows.length;
   put('jobAreas', ['', 'Latvia', 'Europe', 'Remote'].map((a) => button('area', a, `${a || 'All'} <small>${j.rows.filter((r) => !a || r.area === a).length}</small>`, `aria-pressed="${S.area === a}"`)).join(''));
   const words = $('jText').value.trim().toLowerCase(); const fresh = addDays(today(), -1);
@@ -233,12 +239,12 @@ const ASK = {
 export function chat() {
   const list = S.chat.filter((m) => m.channel === S.channel); const waiting = S.pending?.channel === S.channel;
   $('chatWith').textContent = nameOf(S.channel); $('chatMode').textContent = S.ai ? 'Answers by Claude, from the live ledger' : 'Answers from the live ledger';
-  put('channels', EMPLOYEES.map((e) => button('talk', e.id, esc(e.name), `aria-pressed="${e.id === S.channel}"`)).join(''));
+  put('channels', EMPLOYEES.map((e) => button('talk', e.id, `<span class="dot ${tone(e.id)}" aria-hidden="true">${e.short}</span>${esc(e.name)}`, `aria-pressed="${e.id === S.channel}"`)).join(''));
   put('ideas', (ASK[S.channel] || ['What are you working on?', 'What did you complete this week?', 'Are any of your tasks blocked?', ...CAN[S.channel].slice(0, 1).map((x) => `Assign a task: ${x.charAt(0).toLowerCase() + x.slice(1)}, due today`)]).map((q) => `<button type="button" data-do="ask">${esc(q)}</button>`).join(''));
   $('chatForm').message.placeholder = `Message the ${nameOf(S.channel)}`;
   if (S.talk !== S.channel) { S.talk = S.channel; $('ask').open = !list.length; $('channels').querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
   const box = $('messages'); const old = drawn.get('messages');
   let day = ''; const line = (m) => { const d = dayOf(m.timestamp); const head = d && d !== day ? `<p class="day">${big(dayName(d))}</p>` : ''; day = d; return `${head}<div class="msg ${m.sender === 'Boss' ? 'boss' : ''}">${toHtml(m.message)}<small>${clock(m.timestamp)}</small></div>`; };
-  put('messages', list.map(line).join('') + (waiting ? `<div class="msg boss"><p>${esc(S.pending.message)}</p></div><div class="msg"><p>Checking the ledger</p></div>` : '') || `<p class="muted">No messages yet. Pick a question below, or write your own.</p>`);
+  put('messages', list.map(line).join('') + (waiting ? `<div class="msg boss"><p>${esc(S.pending.message)}</p></div><div class="msg"><p>Checking the ledger <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span></p></div>` : '') || `<p class="muted">No messages yet. Pick a question below, or write your own.</p>`);
   if (drawn.get('messages') !== old) box.scrollTop = box.scrollHeight;
 }

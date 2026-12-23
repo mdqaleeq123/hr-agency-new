@@ -11,6 +11,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="motion.css">
 </head>
 <body>
 <svg hidden>
@@ -29,9 +30,10 @@
   <symbol id="i-out" viewBox="0 0 24 24"><path d="M10 4H4.5v16H10M9.5 12H20M16 8l4 4-4 4"/></symbol>
 </svg>
 
-<p id="loading" class="loading" role="status">Reading the Google Sheet</p>
+<p id="loading" class="loading" role="status"><svg class="mark" aria-hidden="true"><use href="#i-mark"/></svg>Reading the Google Sheet</p>
 
 <main id="login" class="login" hidden>
+  <div class="hello"><h2>Eight digital employees. One command center.</h2><p>They find jobs, score candidates and write your posts every weekday.</p><div class="map" id="loginMap" aria-hidden="true"></div></div>
   <form id="loginForm">
     <svg class="mark" aria-hidden="true"><use href="#i-mark"/></svg>
     <h1>HR Agency</h1>
@@ -50,6 +52,7 @@
     <a class="logo" href="#team"><svg class="mark" aria-hidden="true"><use href="#i-mark"/></svg><span><b>HR Agency</b><small>Boss Command Center</small></span></a>
     <button class="primary new" type="button" data-do="new"><svg aria-hidden="true"><use href="#i-plus"/></svg>New task</button>
     <nav aria-label="Pages">
+      <i id="glide" aria-hidden="true"></i>
       <a href="#team"><svg aria-hidden="true"><use href="#i-team"/></svg><span>Overview</span><b class="count" id="needCount" hidden></b></a>
       <a href="#tasks"><svg aria-hidden="true"><use href="#i-tasks"/></svg><span>Tasks</span></a>
       <a href="#hiring"><svg aria-hidden="true"><use href="#i-hiring"/></svg><span>Hiring</span></a>
@@ -68,7 +71,10 @@
     <p class="banner" id="banner" role="alert" hidden></p>
 
     <section id="page-team" hidden>
-      <div class="head"><div><h1 tabindex="-1">Overview</h1><p class="muted" id="todayNote"></p></div></div>
+      <div class="hero">
+        <div class="hi"><p class="pill" id="teamNow"></p><h1 tabindex="-1" id="greeting">Overview</h1><p id="todayNote"></p><div class="actions"><button class="primary" type="button" data-do="new">Assign a task</button><button class="ghost" type="button" data-do="chat" data-id="hr-chief-of-staff">Ask the Project Manager</button></div></div>
+        <div class="map" id="teamMap" aria-hidden="true"></div>
+      </div>
       <div class="tiles" id="tiles"></div>
       <div class="overview">
         <div class="need"><h2>Needs you</h2><div class="panel list" id="attention"></div></div>
@@ -78,7 +84,7 @@
     </section>
 
     <section id="page-tasks" hidden>
-      <div class="head"><h1 tabindex="-1">Tasks</h1>
+      <div class="head"><svg class="pic a4" aria-hidden="true"><use href="#i-tasks"/></svg><h1 tabindex="-1">Tasks</h1>
         <div class="actions"><div class="seg" role="group" aria-label="Show tasks as"><button type="button" data-do="view" data-id="board">Board</button><button type="button" data-do="view" data-id="list">List</button></div>
         <button class="primary" type="button" data-do="new">Assign a task</button></div></div>
       <details class="filterbox" id="filterBox"><summary>Search and filter</summary>
@@ -96,7 +102,7 @@
     </section>
 
     <section id="page-hiring" hidden>
-      <div class="head"><h1 tabindex="-1">Hiring</h1><div class="actions"><button type="button" data-do="add" data-id="addRole">Add open role</button><button class="primary" type="button" data-do="add" data-id="addCandidate">Add candidate</button></div></div>
+      <div class="head"><svg class="pic a6" aria-hidden="true"><use href="#i-hiring"/></svg><h1 tabindex="-1">Hiring</h1><div class="actions"><button type="button" data-do="add" data-id="addRole">Add open role</button><button class="primary" type="button" data-do="add" data-id="addCandidate">Add candidate</button></div></div>
       <div id="samples"></div>
       <h2>Open roles</h2><div class="roles" id="roles"></div>
       <h2>Candidates</h2>
@@ -108,7 +114,7 @@
     </section>
 
     <section id="page-jobs" hidden>
-      <div class="head"><div><h1 tabindex="-1">Jobs</h1><p class="muted">The Talent Sourcer searches real job sites for you.</p></div></div>
+      <div class="head"><svg class="pic a2" aria-hidden="true"><use href="#i-jobs"/></svg><div><h1 tabindex="-1">Jobs</h1><p class="muted">The Talent Sourcer searches real job sites for you.</p></div></div>
       <form id="jobForm" class="panel jobform">
         <label class="grow">Job or skill<input name="keyword" maxlength="60" placeholder="recruiter, nurse, python" autocomplete="off"></label>
         <fieldset><legend>Where</legend><label class="tick"><input type="checkbox" name="area" value="Latvia" checked>Latvia</label><label class="tick"><input type="checkbox" name="area" value="Europe" checked>Europe</label><label class="tick"><input type="checkbox" name="area" value="remote" checked>Remote</label></fieldset>
@@ -121,7 +127,7 @@
     </section>
 
     <section id="page-reports" hidden>
-      <div class="head"><h1 tabindex="-1">Reports</h1>
+      <div class="head"><svg class="pic a5" aria-hidden="true"><use href="#i-reports"/></svg><h1 tabindex="-1">Reports</h1>
         <div class="actions noprint"><button type="button" data-do="csv">Download CSV</button><button type="button" data-do="print">Save as PDF</button><button type="button" data-do="email">Email today's report</button></div></div>
       <div class="period noprint">
         <div class="seg" role="group" aria-label="Period"><button type="button" data-do="period" data-id="today">Day</button><button type="button" data-do="period" data-id="week">Week</button><button type="button" data-do="period" data-id="all">All time</button></div>

@@ -3,9 +3,10 @@
 import { titleHtml } from './doc.js';
 import { nameOf, isOpen, employeeReport, completedIn, range, duration, today, addDays, plural } from './metrics.js';
 import { $, S, PM, EMPTY, CAN, FILTERS, option, put, clock, needs, setupTasks, taskHtml, personHtml, reportRows, kpiText, periodText, team, tasks, hiring, jobs, reports, chat } from './pages.js';
+import { teamMap, enter, count, glide, startMotion, reveal, confetti } from './motion.js';
 
 const PAGES = { team, tasks, hiring, jobs, reports, chat }; const TITLES = { team: 'Overview', tasks: 'Tasks', hiring: 'Hiring', jobs: 'Jobs', reports: 'Reports', chat: 'Chat' };
-let timer; let turn = 0; let ready = false; let misses = 0; let hurry = 0; // turn: only the newest request may change the page
+let timer; let turn = 0; let ready = false; let misses = 0; let hurry = 0; let shown = ''; // turn: only the newest request may change the page
 
 async function api(path, body) {
   let res;
@@ -18,7 +19,7 @@ async function api(path, body) {
 
 // ---------- Login ----------
 function showLogin(text = '') {
-  turn++; clearTimeout(timer); ready = false; document.querySelectorAll('dialog[open]').forEach((d) => d.close());
+  turn++; clearTimeout(timer); ready = false; shown = ''; document.querySelectorAll('dialog[open]').forEach((d) => d.close());
   $('app').hidden = true; $('loading').hidden = true; $('login').hidden = false; $('loginError').textContent = text; document.title = 'HR Agency | Boss Command Center'; $('loginForm').username.focus();
 }
 $('loginForm').onsubmit = async (e) => {
@@ -39,6 +40,7 @@ async function refresh() {
     render();
     const open = $('detail').open && S.tasks.find((t) => t.id === $('detail').dataset.id);
     if (open && before.get(open.id) !== open.status) openTask(open.id);
+    if (news.some((t) => t.status === 'Completed')) confetti();
     if (news.length && !(news.length === 1 && open === news[0])) toast(news.slice(0, 3).map((t) => `${t.title}: ${t.status.toLowerCase()}`).join('\n') + (news.length > 3 ? `\nand ${news.length - 3} more` : ''), news.length === 1 && ['task', news[0].id, 'Open']);
   } catch (err) {
     if (mine !== turn) return;
@@ -63,7 +65,8 @@ function render() {
   for (const x of Object.keys(PAGES)) $('page-' + x).hidden = x !== p;
   document.title = `${TITLES[p]} | HR Agency`;
   const n = needs().length; $('needCount').hidden = !n; put('needCount', `${n}<span class="sr"> waiting for you</span>`);
-  live(true); PAGES[p]();
+  live(true); PAGES[p](); glide();
+  if (shown !== p) { shown = p; enter($('page-' + p)); count($('page-' + p)); }
 }
 /** A link such as #tasks?status=Blocked sets the filters. #tasks?id=TASK-0001 opens that task. */
 function route(moved = true) {
@@ -120,7 +123,7 @@ const actions = {
   skip: () => $('main').querySelector('section:not([hidden]) h1').focus(),
   close: (d, el) => el.closest('dialog').close(),
   goto: (d) => go(d.id),
-  theme: () => { const dark = matchMedia('(prefers-color-scheme: dark)').matches; const now = document.documentElement.style.colorScheme || (dark ? 'dark' : 'light'); theme(now === 'dark' ? 'light' : 'dark'); },
+  theme: (d, el) => { const dark = matchMedia('(prefers-color-scheme: dark)').matches; const now = document.documentElement.style.colorScheme || (dark ? 'dark' : 'light'); reveal(el, () => theme(now === 'dark' ? 'light' : 'dark')); },
   logout: async () => { await api('logout', {}); location.reload(); }, // a fresh page, so nothing of the agency stays in the browser
   task: (d) => openTask(d.id),
   person: (d) => openPerson(d.id),
@@ -130,7 +133,7 @@ const actions = {
   run: async (d) => { const t = await start({ agent: d.id, title: CAN[d.id][0] }); toast(`${nameOf(d.id)} started: ${t.title}`, ['task', t.id, 'Watch']); if (d.id === 'talent-sourcer') go('jobs'); },
   /** Opens the newest document with this title, or has it written now. */
   doc: async (d) => openTask((S.tasks.filter((t) => t.agent === d.agent && t.title === d.title && t.status !== 'Blocked').at(-1) || await start({ agent: d.agent, title: d.title })).id),
-  view: (d) => { S.view = d.id; S.more = 24; tasks(); },
+  view: (d) => { S.view = d.id; S.more = 24; tasks(); enter($('board')); },
   more: () => { S.more += 24; tasks(); },
   allneeds: () => { const n = S.needs; S.needs = Infinity; team(); $('attention').children[n]?.focus(); },
   clear: () => { for (const id of Object.values(FILTERS)) $(id).value = ''; if (location.hash !== '#tasks') history.replaceState(null, '', '#tasks'); tasks(); },
@@ -147,14 +150,14 @@ const actions = {
   },
   remove: async (d) => { if (!confirm(`Remove ${d.name} (${d.id})?`)) return; const { note } = await api('hiring', { action: 'remove', id: d.id }); hurry = Date.now() + 40000; toast(note || `${d.name} removed`); await refresh(); },
   samples: async () => { if (!confirm('Remove all sample roles, candidates and new hires? Your own data stays.')) return; const { note } = await api('hiring', { action: 'samples' }); hurry = Date.now() + 40000; toast(note || 'The samples are gone. Add your own roles and candidates.'); await refresh(); },
-  area: (d) => { S.area = d.id; jobs(); },
+  area: (d) => { S.area = d.id; jobs(); enter($('jobList')); },
   // A real job becomes an open role. The Boss checks the details, because the job sites do not list the skills.
   hirefor: (d) => {
     const r = S.jobs.rows[d.id]; const f = $('addRole').querySelector('form'); f.reset(); f.querySelector('.error').textContent = ''; f.elements.title.value = r.title.slice(0, 80); f.elements.location.value = r.place.slice(0, 80); f.elements.pay.value = (r.salary || '').slice(0, 60);
     const from = $('roleFrom'); from.textContent = 'From '; if (/^https:/.test(r.url)) { const a = document.createElement('a'); Object.assign(a, { href: r.url, target: '_blank', rel: 'noopener noreferrer', textContent: r.source === 'NVA' ? 'this public sector job' : `the job at ${r.company}` }); from.append(a); } else from.append(r.company);
     from.append('. Open it to see the years and skills, then fill them in.'); from.hidden = false; $('addRole').showModal();
   },
-  period: (d) => { S.period = d.id; S.back = 0; reports(); },
+  period: (d) => { S.period = d.id; S.back = 0; reports(); enter($('chartEmployees')); },
   step: (d) => { S.back = +d.id ? Math.max(0, S.back + +d.id) : 0; reports(); },
   day: (d) => { S.period = 'today'; S.back = Math.max(0, Math.round((Date.parse(today()) - Date.parse(d.id)) / 86400000)); reports(); },
   csv: () => {
@@ -165,7 +168,7 @@ const actions = {
     download(`hr-agency-${S.period === 'today' ? range('today', now)[0] : S.period}.csv`, 'text/csv', '\ufeff' + lines.map((l) => l.map(csvCell).join(',')).join('\r\n'));
   },
   email: async () => { toast('Sending the report of today'); await api('report', {}); toast('The report of today is on its way to the owner of the Google Sheet'); },
-  talk: (d) => { S.channel = d.id; chat(); },
+  talk: (d) => { S.channel = d.id; chat(); enter($('messages')); },
   ask: (d, el) => send(el.textContent),
 };
 const SLOW = ['run', 'doc', 'remove', 'samples', 'email', 'logout'];
@@ -205,7 +208,7 @@ $('taskAgent').onchange = ideas;
 $('addRole').addEventListener('close', () => { $('roleFrom').hidden = true; });
 $('detail').addEventListener('close', () => { if (/[?&]id=/.test(location.hash)) history.replaceState(null, '', '#tasks'); });
 // The page may have been drawn again while a window was open. Then the keyboard goes back to the same button, or to the title.
-for (const id of ['detail', 'person']) $(id).addEventListener('close', () => { if (document.activeElement === document.body) (document.querySelector(`#main [data-id="${$(id).dataset.id}"]`) || $('page-' + page()).querySelector('h1'))?.focus({ preventScroll: true }); });
+for (const id of ['detail', 'person']) $(id).addEventListener('close', () => { if (document.activeElement === document.body) (document.querySelector(`#main button[data-id="${$(id).dataset.id}"]`) || $('page-' + page()).querySelector('h1'))?.focus({ preventScroll: true }); });
 for (const id of Object.values(FILTERS)) $(id).oninput = () => { S.more = 24; tasks(); };
 for (const id of ['hRole', 'hStage']) $(id).onchange = hiring;
 $('jText').oninput = jobs;
@@ -213,6 +216,6 @@ $('jText').oninput = jobs;
 // ---------- Start ----------
 function theme(value, save = true) { document.documentElement.style.colorScheme = value; if (save) try { localStorage.setItem('theme', value); } catch { /* private window */ } }
 try { const saved = localStorage.getItem('theme'); if (saved) theme(saved, false); } catch { /* private window */ }
-setupTasks(); resetDeadline(); ideas();
+setupTasks(); resetDeadline(); ideas(); startMotion(); teamMap($('loginMap'));
 const roomy = matchMedia('(min-width: 601px)'); (roomy.onchange = () => { $('filterBox').open = roomy.matches; })(); // on a phone the filters fold away
 refresh().then(() => { if (ready && location.hash.includes('?')) route(false); });
