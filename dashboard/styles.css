@@ -196,6 +196,33 @@ p + .chips { margin-top: 7px }
 .facts b { display: block; font: 800 24px/1.15 var(--head) }
 .facts span { font-size: 14px; color: var(--muted) }
 
+/* ---------- The 3D office: looks like a live video ---------- */
+.office { position: relative; height: 540px; margin-top: 16px; overflow: hidden; border-radius: 22px; background: radial-gradient(90% 90% at 50% 30%, #17695a, #0a2f29); color: #f0f8f5; box-shadow: var(--lift); isolation: isolate }
+.stage { position: absolute; inset: 0 0 34px; overflow: hidden; opacity: 0; transition: opacity 1s }
+.office.ready .stage { opacity: 1 }
+.stage canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; cursor: grab }
+.onair, .office .full { position: absolute; top: 14px; z-index: 2 }
+.onair { left: 16px; display: flex; align-items: center; gap: 8px; padding: 4px 12px; border-radius: 8px; background: rgb(4 24 20 / .72); font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums }
+.onair i { width: 9px; height: 9px; border-radius: 50%; background: #ff5348 }
+.onair span { font-weight: 400 }
+.office.off .onair i { background: #9fb8b1 }
+.office .full { right: 16px; background: rgb(4 24 20 / .6) }
+.office figcaption { position: absolute; inset: auto 0 0; z-index: 2; display: flex; gap: 10px 18px; align-items: center; justify-content: space-between; margin: 0; padding: 10px 12px 10px 18px; background: rgb(4 24 20 / .82); font: 14.5px/1.4 "IBM Plex Sans", system-ui, sans-serif }
+.office figcaption span { overflow-wrap: anywhere }
+.office .primary, .office .primary:hover { flex: none; background: #ffc247; border-color: #ffc247; color: #2a1d00 }
+.office :focus-visible { outline-color: #fff }
+.who3d { position: absolute; left: 0; top: 0; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 6px; max-width: 172px; padding: 2px 9px; border-radius: 9px; background: rgb(6 30 26 / .8); color: #fff; font-size: 12.5px; line-height: 1.4; white-space: nowrap; cursor: pointer }
+.who3d i { width: 8px; height: 8px; border-radius: 50%; background: #9fb8b1 }
+.who3d b { justify-self: start; font-weight: 600 }
+.who3d small { grid-column: 1 / -1; overflow: hidden; text-overflow: ellipsis; font-size: 12px }
+.who3d small:empty { display: none }
+.who3d[data-state=work] { z-index: 1; background: var(--a) }
+.who3d[data-state=work] i { background: #fff }
+.who3d[data-state=wait] i { background: #ffc247 }
+.who3d[data-state=block] i { background: #ff6a5e }
+.who3d.on { z-index: 2; outline: 2px solid #fff }
+.office:fullscreen { height: 100%; border-radius: 0 }
+
 /* ---------- Overview ---------- */
 .overview { display: grid; grid-template: "crew need" auto "log need" 1fr / minmax(0, 1fr) 328px; gap: 22px 24px; margin-top: 24px }
 .need { grid-area: need }
@@ -443,6 +470,13 @@ body:has(#page-chat:not([hidden])) #toast { top: 22px; bottom: auto } /* below, 
 @media (max-width: 600px) {
   .hero { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 8px 18px 14px }
   .hero .map { height: 176px }
+  .office { height: 440px }
+  .stage { bottom: 92px }
+  .office figcaption { flex-direction: column; align-items: stretch; padding: 9px 12px 11px; font-size: 13.5px }
+  .office figcaption span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden }
+  .who3d { max-width: 118px; padding: 1px 7px; font-size: 11.5px }
+  .who3d :is(b, small) { display: none }
+  .who3d::after { content: attr(data-short); grid-area: 1 / 2; font-weight: 600 }
   .hero .hi { padding: 10px 0 4px }
   .hero .actions > * { flex: 1; padding-inline: 8px }
   .login { align-content: start }
@@ -491,7 +525,7 @@ body:has(#page-chat:not([hidden])) #toast { top: 22px; bottom: auto } /* below, 
   body { background: #fff; font-size: 11pt }
   .tile:first-child { --at: var(--brand); border-color: var(--line); background: none; color: var(--ink) }
   .tile:first-child :is(span, small) { color: var(--muted) }
-  body::before, .map, .pic, .hero .actions, .pill { display: none !important }
+  body::before, .map, .office, .pic, .hero .actions, .pill { display: none !important }
   .hero { display: block; padding: 0; background: none; color: inherit; box-shadow: none }
   .side, .noprint, .banner, #toast, #tip, .dhead .icon, .dtools, .box, form { display: none !important }
   .printonly { display: block; color: var(--muted) }

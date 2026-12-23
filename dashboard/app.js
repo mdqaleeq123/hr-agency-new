@@ -1,7 +1,7 @@
 // The Boss Command Center in the browser: login, loading the live data, and what every button does.
 // pages.js draws the pages. metrics.js calculates every number.
 import { titleHtml } from './doc.js';
-import { nameOf, isOpen, employeeReport, completedIn, range, duration, today, addDays, plural } from './metrics.js';
+import { EMPLOYEES, nameOf, isOpen, employeeReport, completedIn, range, duration, today, addDays, plural } from './metrics.js';
 import { $, S, PM, EMPTY, CAN, FILTERS, option, put, clock, needs, setupTasks, taskHtml, personHtml, reportRows, kpiText, periodText, team, tasks, hiring, jobs, reports, chat } from './pages.js';
 import { teamMap, enter, count, glide, startMotion, reveal, confetti } from './motion.js';
 
@@ -52,7 +52,7 @@ async function refresh() {
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('app').hidden) refresh(); });
 function live(on) {
-  $('live').classList.toggle('off', !on);
+  $('live').classList.toggle('off', !on); $('office').classList.toggle('off', !on); $('onAir').textContent = on ? 'LIVE' : 'NOT CONNECTED';
   put('live', on ? `${S.sheetUrl ? `<a href="${encodeURI(S.sheetUrl)}" target="_blank" rel="noopener">Google Sheet</a>` : S.source === 'sheet' ? 'Google Sheet' : 'Local test file'}, live ${clock()}` : 'Not connected, trying again');
 }
 
@@ -131,6 +131,14 @@ const actions = {
   new: (d) => { $('person').close(); const f = $('taskForm'); f.reset(); resetDeadline(); $('taskError').textContent = ''; if (d.id) $('taskAgent').value = d.id; ideas(); if (d.title) f.elements.title.value = d.title; $('newTask').showModal(); if (d.id) f.elements.title.focus(); },
   idea: (d, el) => { const i = $('taskForm').elements.title; i.value = el.textContent; i.focus(); },
   run: async (d) => { const t = await start({ agent: d.id, title: CAN[d.id][0] }); toast(`${nameOf(d.id)} started: ${t.title}`, ['task', t.id, 'Watch']); if (d.id === 'talent-sourcer') go('jobs'); },
+  full: () => (document.fullscreenElement ? document.exitFullscreen() : $('office').requestFullscreen()),
+  /** Real work for the whole team, one after the other, so the Google Sheet can follow. The Project Manager reports at the end. */
+  runteam: async () => {
+    const free = EMPLOYEES.map((e) => e.id).filter((id) => !S.tasks.some((t) => t.agent === id && isOpen(t))).sort((a, b) => (a === PM) - (b === PM));
+    if (!free.length) return toast('Everyone is busy now');
+    if (!confirm(`Give a real task to ${plural(free.length, 'free employee')} now? This adds ${plural(free.length, 'task')} to the Google Sheet.`)) return;
+    for (const id of free) await start({ agent: id, title: CAN[id][0] });
+  },
   /** Opens the newest document with this title, or has it written now. */
   doc: async (d) => openTask((S.tasks.filter((t) => t.agent === d.agent && t.title === d.title && t.status !== 'Blocked').at(-1) || await start({ agent: d.agent, title: d.title })).id),
   view: (d) => { S.view = d.id; S.more = 24; tasks(); enter($('board')); },
@@ -171,7 +179,7 @@ const actions = {
   talk: (d) => { S.channel = d.id; chat(); enter($('messages')); },
   ask: (d, el) => send(el.textContent),
 };
-const SLOW = ['run', 'doc', 'remove', 'samples', 'email', 'logout'];
+const SLOW = ['run', 'runteam', 'doc', 'remove', 'samples', 'email', 'logout'];
 document.addEventListener('click', async (e) => {
   const el = e.target.closest('[data-do]'); if (!el || el.disabled) return;
   const slow = SLOW.includes(el.dataset.do); if (slow) el.disabled = true;
@@ -212,6 +220,7 @@ for (const id of ['detail', 'person']) $(id).addEventListener('close', () => { i
 for (const id of Object.values(FILTERS)) $(id).oninput = () => { S.more = 24; tasks(); };
 for (const id of ['hRole', 'hStage']) $(id).onchange = hiring;
 $('jText').oninput = jobs;
+document.onfullscreenchange = () => { document.querySelector('[data-do=full]').textContent = document.fullscreenElement ? 'Close full screen' : 'Full screen'; };
 
 // ---------- Start ----------
 function theme(value, save = true) { document.documentElement.style.colorScheme = value; if (save) try { localStorage.setItem('theme', value); } catch { /* private window */ } }

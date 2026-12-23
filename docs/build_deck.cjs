@@ -29,6 +29,7 @@ table(slide('The team'), [['Employee', 'Job', 'Main KPI'], ['Project Manager', '
 let s = slide('How work flows'); s.addImage({ path: img('workflow.png'), x: 0.5, y: 1.1, w: 9, h: 3.682, altText: 'Boss to Project Manager to seven employees to Google Sheet' });
 table(slide('Tech stack'), [['Part', 'Built with'], ['Employees', 'Node.js. Built-in rules and templates, with an optional Claude AI mode'], ['Ledger and database', 'Google Sheet, written through an Apps Script web app'], ['Daily email', 'Apps Script, sent every day, only to the owner'], ['Daily run', 'Vercel cron, weekdays between 14:00 and 15:00 Riga time (15:00 to 16:00 in summer)'], ['Website and chat', 'HTML, CSS and JavaScript with Vercel Functions'], ['Login', 'Signed cookie, 8 tries, password kept in Vercel settings']], [2.6, 6.4], 15);
 shot('Dashboard: overview', 'team.png', 'What needs the Boss, every employee with status and output, and the latest activity');
+shot('Dashboard: the live 3D office', 'office.png', 'Everyone does what the ledger says: working, blocked or free. The clock and the window follow Riga time');
 shot('Dashboard: tasks', 'tasks.png', 'Statuses change by themselves here and in the Google Sheet');
 shot('Dashboard: jobs', 'jobs.png', 'The Talent Sourcer finds live jobs in Latvia, Europe and remote; any of them can become an open role');
 shot('Dashboard: hiring', 'hiring.png', 'The Boss adds roles, candidates and new hires; the employees write the job ad, the score and the 90-day plan');

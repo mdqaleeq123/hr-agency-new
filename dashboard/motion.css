@@ -13,7 +13,7 @@
   .live::before { animation: beat 2.2s ease-out infinite }
   .live.off::before { animation: none }
   @keyframes beat { from { box-shadow: 0 0 0 0 rgb(95 211 166 / .7) } 70%, to { box-shadow: 0 0 0 9px rgb(95 211 166 / 0) } }
-  .badge.run.state::before, .now-dot.on { animation: blink 1.1s ease-in-out infinite }
+  .badge.run.state::before, .now-dot.on, .office:not(.off) .onair i, .who3d[data-state=work] i { animation: blink 1.1s ease-in-out infinite }
   @keyframes blink { 50% { opacity: .25; transform: scale(.7) } }
   .count { animation: nudge 5s ease-in-out infinite }
   @keyframes nudge { 0%, 88%, to { transform: none } 91% { transform: scale(1.22) rotate(-7deg) } 95% { transform: scale(1.1) rotate(6deg) } }
@@ -25,7 +25,7 @@
   @keyframes stripes { to { background-position: 34px 0 } }
 
   /* ---------- A page comes in ---------- */
-  .enter > :nth-child(-n+6):not(.overview, .tiles, .chat, .two, .roles) { animation: rise .6s var(--out) backwards }
+  .enter > :nth-child(-n+6):not(.office, .overview, .tiles, .chat, .two, .roles) { animation: rise .6s var(--out) backwards }
   .enter > :nth-child(3) { animation-delay: .06s }
   .enter > :nth-child(4) { animation-delay: .1s }
   .enter > :nth-child(n+5) { animation-delay: .14s }

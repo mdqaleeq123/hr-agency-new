@@ -20,6 +20,7 @@ Vercel cron (weekdays)     -> api/daily.mjs -----------------> Google Sheet -> d
 | Email bridge | `scripts/daily_brief.mjs`, `apps-script/Code.gs` |
 | Dashboard bridge | `dashboard/`, `api/state.mjs`, `api/tasks.mjs`, `api/hiring.mjs` |
 | Chat bridge | `api/chat.mjs`, `lib/chat.mjs`, `lib/parse.mjs` (understands the message), `lib/answers.mjs` (answers from the ledger) |
+| 3D office on the Overview page | `office3d/office.js` is the source, `dashboard/office.js` is the packed file. It shows only what the ledger says |
 | All numbers | `dashboard/metrics.js`, shared by the website, the chat and the reports |
 | Installed roster | `.installed.json` |
 

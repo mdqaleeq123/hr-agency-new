@@ -2,7 +2,7 @@
 import { EMPLOYEES, STATUSES, PRIORITIES, KPIS, TZ, nameOf, summary, employeeReport, dailyCompleted, completedIn, range, postRows, waitingPosts, toRead, isOpen, isOverdue, isStuck, duration, averageSeconds, dayOf, dayText, today, addDays, workdayBefore, newest, lastRun, nextRun, story, plural } from './metrics.js';
 import { esc, inline, titleHtml, toHtml } from './doc.js';
 import { columns, bars, spark, split } from './charts.js';
-import { teamMap, tone, count, numbersIn } from './motion.js';
+import { teamMap, showOffice, tone, count, numbersIn } from './motion.js';
 
 export const PM = 'hr-chief-of-staff';
 export const EMPTY = { tasks: [], chat: [], pipeline: { rows: [] }, jobs: { rows: [] }, hiring: { candidates: [], roles: [], hires: [] } };
@@ -65,12 +65,27 @@ function log() {
 }
 const DID = { Completed: 'finished', 'In Progress': 'is working on', Blocked: 'is blocked on', Queued: 'was given' };
 
+const justNow = (t) => { const age = Date.now() - Date.parse(t.completedAt); return age > -5000 && age < 120000; };
+/** The 3D office shows the ledger: who works on what now, who is blocked, and what was finished last. */
+function office(working) {
+  const fresh = S.tasks.filter((t) => t.status === 'Completed' && justNow(t)).sort((a, b) => newest(a.completedAt, b.completedAt));
+  const states = new Map(EMPLOYEES.map((e) => {
+    const r = employeeReport(S.tasks, e.id); const done = fresh.find((t) => t.agent === e.id);
+    if (working.has(e.id)) return [e.id, { state: 'work', title: r.current.title, text: `is working on: ${r.current.title}`, done }];
+    if (r.next && !halted(r.next)) return [e.id, { state: 'wait', title: 'Starting', text: `starts now: ${r.next.title}`, done }];
+    return [e.id, r.blocked ? { state: 'block', text: `is blocked on ${plural(r.blocked, 'task')}`, done } : { state: 'idle', text: r.last ? `is ready. Last: ${r.last.title}` : 'is ready', done }];
+  }));
+  showOffice(states, clock); $('officeClock').textContent = clock();
+  const now = S.tasks.filter((t) => working.has(t.agent) && t.status === 'In Progress'); const [x] = log();
+  const say = (list) => list.slice(0, 3).map((t) => `${esc(nameOf(t.agent))} (${titleHtml(t.title)})`).join(', ') + (list.length > 3 ? ` and ${list.length - 3} more` : '');
+  put('officeNow', now.length ? `<b>Working now:</b> ${say(now)}` : fresh.length ? `<b>Just finished:</b> ${say(fresh)}` : !x ? 'No tasks yet. Give the team the first one.' : `<b>Nobody has a task now.</b> Last, ${esc(at(x.time))}: ${x.t ? `${esc(nameOf(x.t.agent))} ${DID[x.t.status]} ${titleHtml(x.t.title)}` : `daily run, ${x.done} of ${plural(x.all, 'task')} finished`}`);
+}
 let map;
 export function team() {
   const s = summary(S.tasks); const run = lastRun(S.tasks); const before = workdayBefore(today()); const next = nextRun(new Date(), S.tasks);
   const ran = run && dayOf(run.timestamp) === today();
   const working = new Set(S.tasks.filter((t) => t.status === 'In Progress' && !halted(t)).map((t) => t.agent)); const hour = +CLOCK.format(new Date()).slice(0, 2);
-  map ||= teamMap($('teamMap'), true); map(working);
+  office(working); map ||= teamMap($('teamMap'), true); map(working);
   $('greeting').textContent = `Good ${hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening'}, Boss`; put('teamNow', `<i class="now-dot${working.size ? ' on' : ''}"></i>${working.size ? `${working.size} of ${EMPLOYEES.length} working now` : `All ${EMPLOYEES.length} employees are ready`}`);
   $('todayNote').textContent = `${dayText(today(), true)}. ` + (ran && halted(run) ? 'The daily run of today was interrupted. Open the task of the Project Manager and press Start again.' : ran && run.status === 'Completed' ? `The daily run finished at ${clock(run.completedAt)}. The next one is ${dayName(dayOf(next))} after ${clock(next)}.` : ran ? 'The daily run is working now.' : `The next daily run is ${dayName(dayOf(next))} after ${clock(next)}.`);
   const { candidates, roles } = S.hiring; const best = S.pipeline.rows.filter((r) => r.stage === 'Shortlisted' && candidates.some((c) => c.id === r.id)).length;

@@ -50,6 +50,18 @@ export function teamMap(box, open = false) {
   return (busy) => { for (const n of nodes) { n.busy = busy.has(n.id); n.el.classList.toggle('busy', n.busy); if (open) n.el.dataset.tip = `${n.name}|${n.busy ? 'is working now' : 'is ready'}`; } if (still() && w) requestAnimationFrame(draw); };
 }
 
+// ---------- The 3D office ----------
+let room; let latest;
+/** Loads the office when its block comes on the screen, and tells it what the ledger says. A computer without 3D does not show the block. */
+export function showOffice(states, clock) {
+  latest = states; if (room) return room.set?.(states); if (room === null) return; room = null;
+  const box = document.getElementById('office');
+  new IntersectionObserver(async (seen, watch) => {
+    if (!seen.at(-1).isIntersecting) return; watch.disconnect();
+    try { const { office } = await import('./office.js'); await document.fonts?.ready; room = office(document.getElementById('stage'), { names: Object.fromEntries(EMPLOYEES.map((e) => [e.id, e])), still: still(), clock, onReady: () => box.classList.add('ready') }); room.set(latest); } catch (err) { console.warn('No 3D on this computer', err); box.hidden = true; }
+  }, { rootMargin: '200px' }).observe(box);
+}
+
 // ---------- Pages and numbers ----------
 const ends = new WeakMap();
 /** Plays the entrance of a page or of a part of it. */
