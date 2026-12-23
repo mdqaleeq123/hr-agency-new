@@ -338,7 +338,7 @@ function textBrief_(r) {
     text += '\n' + p.name.toUpperCase() + '\n' + rows.concat(foot_(p) || []).join('\n') + '\n';
   });
   if (!r.nothing) text += '\nKPIS BY EMPLOYEE\n' + r.team.map((e) => '- ' + e.name + ': ' + e.done + ' done, ' + e.open + ' open, ' + e.blocked + ' blocked' + (e.time === '-' ? '' : ', average time ' + e.time) + (e.kpis ? '. ' + e.kpis : '')).join('\n') + '\n';
-  return text + (r.url ? '\nOpen the Boss Command Center: ' + r.url + '\n' : '');
+  return text + (r.url ? '\nOpen Abdul\'s Command Center: ' + r.url + '\n' : '');
 }
 
 /** Tables and inline styles, as mail programs need them. Every text has its own colour and background, so dark mode can not hide it. */
@@ -354,7 +354,7 @@ function htmlBrief_(r) {
   const person = (e) => `<tr><td class="ink line" valign="top" style="${ink}${line}padding:8px 0;font-size:14px"><b>${e.name}</b>${e.kpis ? `<br><span class="grey" style="${grey}">${esc_(e.kpis)}</span>` : ''}</td>${[e.done, e.open, e.blocked, e.time].map(cell).join('')}</tr>`;
   const heads = ['Employee', 'Done', 'Open', 'Blocked', 'Time'].map((h, i) => `<th class="grey" align="${i ? 'right' : 'left'}" style="${grey}font-weight:normal;padding:0 0 6px ${i ? 10 : 0}px">${h}</th>`).join('');
   const team = r.nothing ? '' : `${table}>${heading('KPIs by employee')}</table><table width="100%" cellpadding="0" cellspacing="0" border="0"><tr>${heads}</tr>${r.team.map(person).join('')}</table>`;
-  const button = r.url ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top:24px"><tr><td bgcolor="#0d6b5a" style="background:#0d6b5a;border-radius:7px"><a href="${esc_(r.url)}" style="display:inline-block;padding:12px 18px;color:#ffffff;font-weight:bold;text-decoration:none">Open the Boss Command Center</a></td></tr></table>` : '';
+  const button = r.url ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top:24px"><tr><td bgcolor="#0d6b5a" style="background:#0d6b5a;border-radius:7px"><a href="${esc_(r.url)}" style="display:inline-block;padding:12px 18px;color:#ffffff;font-weight:bold;text-decoration:none">Open Abdul's Command Center</a></td></tr></table>` : '';
   const dark = '.page{background:#0f181a!important}.card{background:#172326!important}.ink{color:#e7efec!important}.grey{color:#9fb2b0!important}.link{color:#4cc2a8!important}.line{border-color:#2b3c3f!important}.stop{color:#ffa39b!important}';
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>HR Agency daily report</title><style>@media (prefers-color-scheme:dark){${dark}}</style></head>` +
     `<body class="page" bgcolor="#f1f5f2" style="margin:0;padding:0;background:#f1f5f2"><div style="display:none;max-height:0;overflow:hidden">${esc_(r.lead)}</div>` +
